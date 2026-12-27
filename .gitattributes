@@ -1,0 +1,2 @@
+# 日本語の .bat は、文字の種類（Shift_JIS）と改行（CRLF）を変えずに置く
+*.bat -text

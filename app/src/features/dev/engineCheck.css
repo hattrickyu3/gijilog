@@ -1,0 +1,137 @@
+/* 開発用の動作確認画面だけの見た目 */
+.engine-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.engine-tabs [aria-pressed="true"] {
+  border-left: 4px solid var(--bad);
+}
+
+.content-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.status-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+
+.metric-cell {
+  padding: 14px 16px;
+  border-right: 1px solid var(--line);
+}
+
+.metric-cell:last-child {
+  border-right: 0;
+}
+
+.metric-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.metric-big {
+  margin-top: 6px;
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-accent {
+  color: var(--bad);
+}
+
+.metric-unit {
+  margin-left: 4px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink2);
+}
+
+.metric-value {
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.metric-note {
+  margin-top: 6px;
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 160px;
+  gap: 12px;
+}
+
+.result-surface {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+
+.result-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--ink2);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.result-text {
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  font-size: 15px;
+}
+
+.data-table th {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--ink);
+  background: #fff;
+  font-weight: 700;
+}
+
+.data-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 820px) {
+  .status-strip,
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .metric-cell {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}

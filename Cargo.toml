@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/haas-core",
+    "crates/haas-cli",
+    "crates/minutes-contract",
+    "crates/minutes-core",
+    "crates/minutes-capture",
+    "crates/minutes-fetch",
+    "crates/minutes-speaker",
+    "crates/minutes-text-encoder",
+    "crates/minutes-link",
+    "crates/minutes-mcp",
+]
+exclude = [
+    "app/src-tauri",
+]
+
+# 取り込んだ haas-core・haas-cli のライセンス。自作の部品（minutes-*）は、それぞれに MIT と書く
+[workspace.package]
+license = "Apache-2.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+strip = "symbols"
+
+# テストでも、ハッシュの計算などの外部部品だけは最適化する（app/src-tauri と同じ）
+[profile.dev.package."*"]
+opt-level = 3
+
+# 90分ぶんの音を流すテストがあるため、自前の部品も軽く最適化する（桁あふれなどの検査は残る）
+[profile.dev.package.minutes-core]
+opt-level = 1
+
+# 試験が中継ぎの exe を何度も写すので、調べる時だけ要る情報（約80MB）を外しておく
+[profile.dev.package.minutes-mcp]
+strip = "symbols"

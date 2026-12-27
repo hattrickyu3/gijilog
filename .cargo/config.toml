@@ -1,0 +1,4 @@
+# 画面用の型の置き場所。作り直す時は：
+#   cargo test -p minutes-core --features export-types --lib export_bindings
+[env]
+TS_RS_EXPORT_DIR = { value = "app/src/generated", relative = true }

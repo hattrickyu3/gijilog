@@ -1,0 +1,6 @@
+/* 見た目の全部。元は確定した試作（一覧・録音と詳細・設定） */
+@import "./base.css";
+@import "./list.css";
+@import "./detail.css";
+@import "./settings.css";
+@import "./parts.css";

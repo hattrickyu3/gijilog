@@ -1,0 +1,15 @@
+[package]
+name = "minutes-text-encoder"
+version = "0.1.0"
+description = "文を数字の列にする部品（NexteraBERT v2 日英版）。端末の中だけで動き、保存も通信もしない"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+minutes-contract = { path = "../minutes-contract" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+# 公式のコードから書き出した計算の手順（model/）を、公式の重みで動かす Rust だけの実行部品
+tract-onnx = "=0.23.12"

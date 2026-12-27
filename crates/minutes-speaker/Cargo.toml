@@ -1,0 +1,13 @@
+[package]
+name = "minutes-speaker"
+version = "0.1.0"
+description = "声を聞き分ける部品。音の範囲から声の特徴を作り、似た声をまとめる。保存も通信もしない"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+minutes-contract = { path = "../minutes-contract" }
+thiserror = "2"
+# 公式の計算ファイル（speaker.onnx）を、そのまま動かす Rust だけの実行部品
+tract-onnx = "=0.23.12"

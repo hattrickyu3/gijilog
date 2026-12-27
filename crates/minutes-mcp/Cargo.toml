@@ -1,0 +1,23 @@
+[package]
+name = "minutes-mcp"
+version = "0.9.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "AI の側が起動する、ぎじログへの中継ぎ（MCP・stdio）"
+
+[[bin]]
+name = "gijilog-mcp"
+path = "src/main.rs"
+
+[dependencies]
+minutes-link = { path = "../minutes-link" }
+# transport-io は選ばない。選ぶと tokio の通信の機能（net）が付いてくる（T-58）
+rmcp = { version = "3.17", default-features = false, features = ["server"] }
+serde_json = "1"
+tokio = { version = "1", default-features = false, features = ["io-std", "rt", "time"] }
+
+[dev-dependencies]
+# 中継ぎからアプリの受け口までを、つないで確かめる試験だけで使う
+minutes-contract = { path = "../minutes-contract" }
+minutes-core = { path = "../minutes-core" }

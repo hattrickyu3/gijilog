@@ -1,0 +1,17 @@
+[package]
+name = "minutes-capture"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+cpal = "0.18"
+minutes-core = { path = "../minutes-core" }
+rtrb = "0.4"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Power"] }
+
+[dev-dependencies]
+hound = "3.5"

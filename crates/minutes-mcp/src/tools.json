@@ -1,0 +1,100 @@
+[
+  {
+    "name": "find_minutes",
+    "description": "ぎじログの議事録（meeting minutes）を探し、新しい順に id・題名・日時・長さ・要約の有無を返す。どの議事録かを決める時に使う。query を付けると題名・授業名・本文から探し、当たった行も返す。id がもう分かっている時は使わない。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": { "type": "string", "description": "探す言葉。無ければ全部" },
+        "cursor": { "type": "string", "description": "続きを読む時に、前の返事の next_cursor を入れる" }
+      },
+      "additionalProperties": false
+    },
+    "annotations": { "readOnlyHint": true, "openWorldHint": false }
+  },
+  {
+    "name": "read_minutes",
+    "description": "議事録（transcript）1件の本文を、行番号つきで読む。要約を作る時や、発言を確かめる時に使う。長い本文は部分に分かれるので、要約を作る時は最後の部分まで読む。できている要約で足りる時は、先に read_summaries を使う。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "part": { "type": "integer", "minimum": 1, "description": "何番目の部分か。無ければ1" }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "annotations": { "readOnlyHint": true, "openWorldHint": false }
+  },
+  {
+    "name": "read_summaries",
+    "description": "議事録の、もうできている要約（summary）を最大10件まとめて読む。いくつかの会議を振り返る・比べる時に、本文より先に使う。発言そのものを確かめる時は使わない。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ids": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 10 }
+      },
+      "required": ["ids"],
+      "additionalProperties": false
+    },
+    "annotations": { "readOnlyHint": true, "openWorldHint": false }
+  },
+  {
+    "name": "save_summary",
+    "description": "read_minutes で最後まで読んだ議事録の要約と話者の名前を、ぎじログに保存する（save, write back）。片方だけでもよい。利用者が頼んだ時だけ使う。前の自動の要約は置き換わる。人が付けた題名と名前・人が直した要約・本文・メモは変わらない。会話で答えるだけでよい時は使わない。",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "version": { "type": "string", "description": "read_minutes が返した版" },
+        "speakers": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "話者1 などに付ける名前。本文か利用者の話で確かな人だけ",
+          "items": {
+            "type": "object",
+            "properties": {
+              "speaker": { "type": "string" },
+              "name": { "type": "string" },
+              "line": { "type": "integer", "description": "その話者の行の番号" }
+            },
+            "required": ["speaker", "name", "line"],
+            "additionalProperties": false
+          }
+        },
+        "summaries": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "properties": {
+              "place": { "type": "string", "description": "全体は whole、区切りは本文に出た S0、S1 など" },
+              "title": { "type": "string", "description": "内容を表す題名。20文字まで。whole の物は、名前がまだ無い議事録の題名になる" },
+              "points": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 7,
+                "description": "話された順。全体は3〜7個、区切りは1〜3個",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": { "type": "string", "description": "短い1文。本文に無いことは書かない" },
+                    "lines": { "type": "array", "items": { "type": "integer" }, "description": "もとになった行の番号" }
+                  },
+                  "required": ["text", "lines"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["place", "points"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["id", "version"],
+      "additionalProperties": false
+    },
+    "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false }
+  }
+]

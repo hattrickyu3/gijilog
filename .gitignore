@@ -1,0 +1,32 @@
+# Rust build artifacts
+/target/
+app/src-tauri/target/
+app/src-tauri/gen/schemas/
+
+# Model weights (large binary files, downloaded separately)
+models/*
+!models/.gitkeep
+
+# Downloaded sample audio files
+samples/*.wav
+samples/*.flac
+samples/*.mp3
+samples/*.ogg
+!samples/.gitkeep
+
+# Frontend / Node.js
+app/node_modules/
+app/dist/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.swp
+
+# 試験用の入口の生成物（実際の音声と文字起こしを含む。コミットしない）
+/out/
+
+# Python の作業用
+__pycache__/

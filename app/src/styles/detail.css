@@ -1,0 +1,1005 @@
+/* ---- 録音・詳細 ---- */
+
+.detail {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.head {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  min-height: 76px;
+  padding: 9px 16px 9px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.head-title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 名前：見出しがそのまま入力欄。空の時と触った時だけ枠を出す */
+.name {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -9px;
+  font-size: 23px;
+}
+
+.name-fixed {
+  display: block;
+  margin-left: 0;
+  overflow: hidden;
+  line-height: 36px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name input {
+  min-width: 0;
+  max-width: 100%;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  outline: 0;
+  background: none;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  transition: border-color 0.12s ease;
+  field-sizing: content;
+}
+
+.name:hover input,
+.name input:placeholder-shown {
+  border-color: var(--line2);
+}
+
+.name input:placeholder-shown {
+  width: min(460px, 100%);
+  font-size: 19px;
+  field-sizing: fixed;
+}
+
+.name input::placeholder {
+  color: var(--ink2);
+  font-weight: 500;
+  opacity: 1;
+}
+
+.name input:focus {
+  border-color: var(--ink);
+  box-shadow: inset 0 -2px var(--coral);
+}
+
+.name label {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r);
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+  place-items: center;
+}
+
+.name label:hover {
+  background: var(--hover);
+}
+
+.name input:focus + label,
+.name input:placeholder-shown + label {
+  visibility: hidden;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 30px;
+  margin-top: 5px;
+  color: var(--ink2);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.meta-speakers {
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 4px;
+}
+
+.meta-speakers:hover,
+.meta-speakers[aria-expanded="true"] {
+  text-decoration-color: var(--ink);
+}
+
+.meta-course {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* マイク：録音中だけ選べる。すぐ右の音量の棒で、声が届いているか分かる */
+.mic {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 30px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  color: var(--ink);
+  transition: background-color 0.12s ease;
+}
+
+.mic:hover {
+  background: var(--hover);
+}
+
+.mic:focus-within {
+  border-color: var(--ink);
+  box-shadow: inset 0 -2px var(--coral);
+}
+
+.mic svg {
+  position: absolute;
+  left: 9px;
+  pointer-events: none;
+}
+
+.mic svg:last-child {
+  right: 8px;
+  left: auto;
+}
+
+.mic select {
+  width: 100%;
+  max-width: 300px;
+  height: 100%;
+  padding: 0 30px 0 32px;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  appearance: none;
+}
+
+.mic-said {
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.level-bars {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 24px;
+}
+
+.level-bars span {
+  flex: none;
+  width: 3px;
+  height: 100%;
+  background: var(--ink);
+}
+
+.live {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  padding-right: 4px;
+}
+
+.live-on {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.live-on i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--seg);
+}
+
+.live-beat i {
+  background: var(--coral);
+  animation: beat 1.6s ease-in-out infinite;
+}
+
+@keyframes beat {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.live time {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.bars {
+  flex: none;
+  max-height: 45%;
+  overflow-y: auto;
+}
+
+.body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 276px minmax(0, 1fr) 330px;
+  min-height: 0;
+}
+
+/* ---- 左：時間の柱 ---- */
+
+.spine {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 10px 14px 16px;
+  border-right: 1px solid var(--line);
+}
+
+.spine h2 {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.pil {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.pil button {
+  position: relative;
+  display: grid;
+  flex: var(--g) 0 0;
+  grid-template-columns: 12px 1fr;
+  gap: 11px;
+  min-height: 88px;
+  overflow: hidden;
+  animation: split 0.32s var(--out);
+}
+
+/* 停止すると、1本だった柱が話題ごとに割れる */
+@keyframes split {
+  from {
+    margin-top: -4px;
+  }
+}
+
+.pil button:focus-visible {
+  outline-offset: -2px;
+}
+
+.pil-bar {
+  position: relative;
+  border-radius: 1px;
+  background: var(--seg);
+  transition: background-color 0.16s ease;
+}
+
+.pil-bar u {
+  position: absolute;
+  left: 0;
+  width: 12px;
+  height: 4px;
+  background: var(--orange);
+  box-shadow: 0 0 0 1px #fff;
+}
+
+.pil-text {
+  padding: 0 6px 4px 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.pil-text time {
+  margin-right: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pil-text span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  word-break: auto-phrase;
+}
+
+.pil button:hover .pil-text span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pil [aria-current="true"] .pil-bar {
+  background: var(--coral);
+}
+
+.pil [aria-current="true"] .pil-text {
+  font-weight: 700;
+}
+
+.flow {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.flow-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  border-radius: 1px;
+  background: linear-gradient(to top, var(--coral) 8px, var(--seg) 8px);
+}
+
+.ticks {
+  position: absolute;
+  inset: 0 0 0 23px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ticks span {
+  position: absolute;
+  transform: translateY(-50%);
+}
+
+.ticks span:first-child {
+  margin-top: -4px;
+  transform: none;
+}
+
+.ticks .tick-now {
+  bottom: -3px;
+  font-weight: 700;
+  transform: none;
+}
+
+.ticks p {
+  position: absolute;
+  top: 43%;
+}
+
+.ticks p,
+.born p {
+  padding-left: 10px;
+  border-left: 2px solid var(--ink);
+  background: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+  word-break: auto-phrase;
+}
+
+.born {
+  position: relative;
+  padding-left: 23px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.born i {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 12px;
+  height: 8px;
+  background: var(--coral);
+}
+
+.born p {
+  margin-top: 14px;
+}
+
+/* ---- 中央：文書 ---- */
+
+.lines-frame {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.lines {
+  position: relative;
+  height: 100%;
+  /* 本文は 820px まで。広い窓では中央に置く */
+  padding: 0 max(28px, (100% - 820px) / 2) 60px max(20px, (100% - 820px) / 2);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.lines:focus-visible {
+  outline-offset: -3px;
+}
+
+.section-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  margin-top: 18px;
+  padding: 14px 0 10px;
+  border-top: 2px solid var(--ink);
+  animation: rise 0.3s var(--out);
+}
+
+.lines > .section-row:first-child {
+  margin-top: 0;
+  border-top-color: transparent;
+}
+
+/* 人がまだ認めていない区切り。見出しと同じ形のまま、線だけを点線にする */
+.section-hint {
+  border-top: 2px dashed var(--line2);
+}
+
+.section-row > time {
+  padding-top: 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.section-row h2 {
+  font-size: 21px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.section-row h2 button {
+  margin: 0 -6px;
+  padding: 0 6px;
+  border-radius: var(--r);
+  cursor: text;
+}
+
+.section-row h2 button:hover {
+  background: var(--hover);
+}
+
+.section-row h2 .no-heading {
+  color: var(--ink2);
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: underline dashed 1px;
+  text-underline-offset: 5px;
+}
+
+.quote {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.hint-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.line {
+  position: relative;
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  padding: 5px 0;
+}
+
+/* 話者の色の帯。番号の左に細く添え、同じ人が続く間はつなげる */
+.line::before {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: -10px;
+  width: 4px;
+  background: var(--sp, transparent);
+  content: "";
+}
+
+.line-continued::before {
+  top: -7px;
+}
+
+[data-s="1"] {
+  --sp: #2374ff;
+}
+
+[data-s="2"] {
+  --sp: #22c52e;
+}
+
+[data-s="3"] {
+  --sp: #d91fb2;
+}
+
+[data-s="4"] {
+  --sp: #1ccbf2;
+}
+
+[data-s="5"] {
+  --sp: #6a22e0;
+}
+
+[data-s="6"] {
+  --sp: #b9e600;
+}
+
+/* 再生している行。読む文字の色は変えない */
+.line[aria-current] {
+  background: var(--coral-soft);
+}
+
+.line-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  gap: 1px 4px;
+  padding: 4px 8px 0 0;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.speaker {
+  max-width: 100%;
+  margin-bottom: 2px;
+  padding: 1px 5px;
+  border: 1px solid var(--line2);
+  border-radius: 2px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* 時刻は、いつも名前の次の段に置く */
+.speaker::after {
+  content: none;
+}
+
+.speaker + * {
+  flex-basis: auto;
+}
+
+button.speaker:hover {
+  border-color: var(--ink);
+  background: var(--hover);
+}
+
+.speaker-unknown {
+  border-style: dashed;
+  font-weight: 500;
+}
+
+.line-time {
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.line-play {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  border-radius: 2px;
+}
+
+/* 再生の印は、触った時だけ時刻の左に出す */
+.line-play svg {
+  position: absolute;
+  left: -13px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.line-play:hover,
+.line-play:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.line-play:hover svg,
+.line-play:focus-visible svg,
+.line[aria-current] .line-play svg {
+  opacity: 1;
+}
+
+.line-lock {
+  display: inline-flex;
+}
+
+.line-heard {
+  display: inline-grid;
+  width: 20px;
+  height: 20px;
+  border-radius: 2px;
+  place-items: center;
+}
+
+.line-heard:hover,
+.line-heard[aria-expanded="true"] {
+  background: var(--hover);
+}
+
+.line-body {
+  min-width: 0;
+}
+
+.line-words {
+  position: relative;
+}
+
+.line-text {
+  width: 100%;
+  font-size: 16px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  white-space: pre-wrap;
+}
+
+.line-editable {
+  border-radius: 2px;
+  cursor: text;
+}
+
+.line-editable:hover {
+  background: var(--panel);
+  box-shadow: 0 0 0 3px var(--panel);
+}
+
+/* 重要な発言：文頭の小さな四角と太字だけ（案C） */
+.line-key .line-text {
+  font-weight: 600;
+}
+
+.key-mark {
+  position: absolute;
+  top: 11px;
+  left: -15px;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--orange);
+}
+
+.line-input {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  outline: 0;
+  background: #fff;
+  box-shadow:
+    0 0 0 6px #fff,
+    0 0 0 7px var(--ink);
+  resize: none;
+  field-sizing: content;
+}
+
+.line-input-failed {
+  box-shadow:
+    0 0 0 6px #fff,
+    0 0 0 8px var(--bad);
+}
+
+.line-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.line-state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 30px;
+  font-weight: 500;
+}
+
+.line-input + .line-state {
+  margin-top: 9px;
+}
+
+.line-failed > svg {
+  color: var(--bad);
+}
+
+/* 行の道具。ふだんは隠し、行に触れた時とキーボードで来た時に、右上に浮かべる */
+.line-tools {
+  position: absolute;
+  z-index: 1;
+  top: -20px;
+  right: 0;
+  display: flex;
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(20 22 27 / 14%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.section-row .line-tools {
+  top: -17px;
+}
+
+/* いちばん上の行は、上に浮かべる所が無い。見出しは文字に重なるので、下へ出す */
+.lines > .section-row:first-child .line-tools {
+  top: auto;
+  bottom: -20px;
+}
+
+.lines > .line:first-child .line-tools {
+  top: 2px;
+}
+
+.line:hover > .line-tools,
+.line:focus-within > .line-tools,
+.section-row:hover > .line-tools,
+.section-row:focus-within > .line-tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 書いている間は、文字の邪魔をしない */
+.line-editing > .line-tools {
+  display: none;
+}
+
+@media (hover: none) {
+  .line-tools {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.line-pending p {
+  font-size: 16px;
+  line-height: 1.85;
+}
+
+.line-pending p span {
+  text-decoration: underline dotted 2px var(--ink2);
+  text-underline-offset: 6px;
+}
+
+.line-pending p i {
+  display: inline-block;
+  width: 3px;
+  height: 19px;
+  margin-left: 3px;
+  background: var(--coral);
+  vertical-align: -3px;
+  animation: beat 1.6s ease-in-out infinite;
+}
+
+.wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 60px 24px 0;
+  text-align: center;
+}
+
+.wait h2 {
+  margin: 10px 0 6px;
+  font-size: 21px;
+}
+
+.wait p {
+  font-weight: 500;
+  line-height: 1.8;
+}
+
+.to-latest {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  box-shadow: 0 6px 16px rgb(20 22 27 / 18%);
+  translate: -50% 0;
+}
+
+/* ---- 右：自分のメモ ---- */
+
+.memo {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.memo h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 9px;
+  font-size: 16px;
+}
+
+.memo ul {
+  flex: 1;
+  padding: 0 12px 8px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.memo li {
+  position: relative;
+  margin-bottom: 8px;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: #fff;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.memo-new {
+  animation: rise 0.18s var(--out);
+}
+
+.memo-time {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.memo-remove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 28px;
+  height: 28px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.memo li:hover .memo-remove,
+.memo-remove:focus-visible {
+  opacity: 1;
+}
+
+.memo form {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+
+.memo textarea {
+  display: block;
+  width: 100%;
+  height: 66px;
+  padding: 7px 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  outline: 0;
+  line-height: 1.55;
+  resize: none;
+}
+
+.memo textarea::placeholder {
+  color: var(--ink2);
+  opacity: 1;
+}
+
+.memo textarea:focus {
+  border-color: var(--ink);
+  box-shadow: inset 0 -2px var(--coral);
+}
+
+.memo form div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (max-width: 1240px) {
+  .body {
+    grid-template-columns: 216px minmax(0, 1fr) 270px;
+  }
+
+  .lines {
+    padding-right: max(18px, (100% - 820px) / 2);
+  }
+
+  .live {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .body {
+    grid-template-columns: 44px minmax(0, 1fr) 240px;
+  }
+
+  .spine {
+    padding: 12px 8px 14px 15px;
+  }
+
+  .spine h2,
+  .pil-text,
+  .ticks,
+  .born span,
+  .born p,
+  .head-title .mic-said,
+  .meta:has(.mic) .meta-date {
+    display: none;
+  }
+
+  .pil button {
+    min-height: 24px;
+  }
+
+  .live time {
+    font-size: 24px;
+  }
+
+  .line,
+  .section-row {
+    grid-template-columns: 70px minmax(0, 1fr);
+  }
+
+  .section-row h2 {
+    font-size: 19px;
+  }
+}

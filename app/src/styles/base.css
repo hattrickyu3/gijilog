@@ -1,0 +1,816 @@
+:root {
+  --ink: #14161b;
+  --ink2: #3d4350;
+  --line: #dcdfe6;
+  --line2: #aeb5c3;
+  --panel: #f4f5f8;
+  --hover: #eceef3;
+  --seg: #bdc4d2;
+
+  /* コーラル：動いているもの、選んでいるもの、いちばん大事なボタン。オレンジ：重要の印だけ */
+  --coral: #ff584e;
+  --coral-soft: #fff0ee;
+  --orange: #ff8a00;
+  --orange-soft: #fff4e2;
+
+  --ok: #0a7d3e;
+  --warn: #8a5a12;
+  --bad: #b3261e;
+
+  --r: 4px;
+  --out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #fff;
+  color: var(--ink);
+  font: 400 15px/1.6 "Noto Sans JP", "BIZ UDPGothic", "Yu Gothic UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+blockquote {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: auto-phrase;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+svg {
+  flex: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.text-ok {
+  color: var(--ok);
+}
+
+.text-warn {
+  color: var(--warn);
+}
+
+.text-error {
+  color: var(--bad);
+}
+
+/* ---- 窓の枠 ---- */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.screen {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tbar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  height: 44px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  user-select: none;
+}
+
+.tbar-icon {
+  display: flex;
+  align-items: center;
+  padding: 0 14px 0 10px;
+}
+
+.tbar-icon img {
+  display: block;
+}
+
+.tbar-drag {
+  flex: 1;
+}
+
+.tbtn {
+  display: grid;
+  width: 44px;
+  height: 100%;
+  place-items: center;
+  transition: background-color 0.12s ease;
+}
+
+.tbtn:hover,
+.tbtn[aria-expanded="true"] {
+  background: #e2e5ec;
+}
+
+.tbtn:focus-visible {
+  outline-offset: -4px;
+}
+
+.cap {
+  display: flex;
+}
+
+.cap .tbtn {
+  width: 46px;
+}
+
+/* 「元の大きさに戻す」の印は、重なった四角の向きを Windows に合わせる */
+.cap .restore {
+  transform: scaleX(-1) rotate(90deg);
+}
+
+.cap .tbtn-close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  max-width: 360px;
+  padding: 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  background: #fff;
+}
+
+.search:focus-within {
+  border-color: var(--ink);
+  box-shadow: inset 0 -2px var(--coral);
+}
+
+.search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 14px;
+}
+
+.search input::placeholder {
+  color: var(--ink2);
+  opacity: 1;
+}
+
+.tbar-search {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: min(400px, 36%);
+  max-width: none;
+  height: 32px;
+  transform: translateX(-50%);
+}
+
+.stat {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  height: 30px;
+  padding: 0 16px;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.stat > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stat .path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 保存した場所が長くても、窓からはみ出させない */
+.stat > .footer-item:last-child > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- ボタン ---- */
+
+.btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  background: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 0.12s ease,
+    transform 0.12s var(--out);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn-main {
+  border-color: var(--coral);
+  background: var(--coral);
+  font-weight: 700;
+}
+
+.btn-main:hover:not(:disabled) {
+  background: #ff6d64;
+}
+
+.btn[aria-pressed="true"] {
+  border-color: var(--orange);
+  background: var(--orange-soft);
+}
+
+.btn-square {
+  width: 36px;
+  padding: 0;
+}
+
+.btn-small {
+  height: 30px;
+  padding: 0 10px;
+}
+
+.btn-danger {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.btn:disabled,
+.btn-icon:disabled,
+.rec:disabled,
+.select:disabled,
+.choice-bar:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-stop svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.btn-icon {
+  display: inline-grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r);
+  place-items: center;
+}
+
+.btn-icon:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.header-actions,
+.step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- 開くメニュー ---- */
+
+.menu {
+  position: relative;
+  flex: none;
+}
+
+.has-news {
+  position: relative;
+}
+
+/* 中に見てほしいものがある印 */
+.has-news::after {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--coral);
+  content: "";
+}
+
+.menu-items {
+  position: absolute;
+  z-index: 9;
+  min-width: 252px;
+  max-height: calc(100vh - 140px);
+  padding: 5px;
+  overflow-y: auto;
+  border: 1px solid var(--line2);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 10px 26px rgb(20 22 27 / 18%);
+  font-size: 14px;
+  animation: menu-in 0.14s var(--out);
+}
+
+.menu-down {
+  top: 42px;
+  right: 0;
+  transform-origin: top right;
+}
+
+.menu-up {
+  right: 0;
+  bottom: 42px;
+  transform-origin: bottom right;
+}
+
+.menu-right {
+  top: 48px;
+  left: 6px;
+  min-width: 208px;
+  transform-origin: top left;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.menu-items button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 12px 0 10px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.menu-right button {
+  height: 40px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.menu-items button:hover,
+.menu-items button:focus-visible {
+  background: var(--hover);
+}
+
+.menu-items button:focus-visible {
+  outline-offset: -2px;
+}
+
+.menu-items button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.menu-items button[aria-current] {
+  font-weight: 700;
+}
+
+.menu-items button[aria-current]::before {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 4px;
+  background: var(--coral);
+  content: "";
+}
+
+.menu-items .menu-group {
+  margin-top: 11px;
+}
+
+.menu-items .menu-group::after {
+  position: absolute;
+  top: -6px;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--line);
+  content: "";
+}
+
+/* ---- 入・切の切り替え ---- */
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 26px;
+  margin: 0;
+  border-radius: 13px;
+  background: #8b93a3;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+  appearance: none;
+}
+
+.switch::before {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(20 22 27 / 30%);
+  content: "";
+  transition: transform 0.16s var(--out);
+}
+
+.switch:checked {
+  background: var(--coral);
+}
+
+.switch:checked::before {
+  transform: translateX(20px);
+}
+
+/* ---- 入力欄 ---- */
+
+.select,
+.field input,
+.field select,
+.inline-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  background: #fff;
+}
+
+.select {
+  min-width: 0;
+  font-weight: 500;
+}
+
+.select:focus,
+.field input:focus,
+.field select:focus,
+.inline-input:focus {
+  border-color: var(--ink);
+  outline: 0;
+  box-shadow: inset 0 -2px var(--coral);
+}
+
+.field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.field-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.help {
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+
+/* ---- 知らせと様子の印 ---- */
+
+.tag,
+.tool-status,
+.footer-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.tag {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.tool-status {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* 人がまだ認めていない、アプリの見立て */
+.maybe {
+  display: inline-block;
+  flex: none;
+  padding: 0 5px;
+  border: 1px dashed var(--ink2);
+  border-radius: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.notice {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 7px 16px 7px 14px;
+  border-bottom: 1px solid var(--line);
+  border-left: 4px solid var(--ink);
+  background: var(--panel);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.notice > span {
+  flex: 1 1 240px;
+}
+
+.notice-warning {
+  border-left-color: var(--warn);
+}
+
+.notice-warning > svg {
+  color: var(--warn);
+}
+
+.notice-error {
+  border-left-color: var(--bad);
+}
+
+.notice-error > svg {
+  color: var(--bad);
+}
+
+/* どの画面でも上に出る異常。見落とすと録音が残らないので、地まで塗る */
+.notices .notice-error {
+  border-color: var(--bad);
+  background: var(--bad);
+  color: #fff;
+}
+
+.notices .notice-error > svg {
+  color: #fff;
+}
+
+.notices .notice-error .btn-icon:hover {
+  background: #8f1d17;
+}
+
+.recording-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--coral-soft);
+}
+
+.recording-strip .live time {
+  font-size: 22px;
+}
+
+/* ---- 辞書など、1枚の画面 ---- */
+
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  min-height: 0;
+  padding: 0 24px 24px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.page > * {
+  flex: none;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+}
+
+.page-header h1 {
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+.page-header h1 span {
+  margin-left: 10px;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 0;
+  font-weight: 500;
+}
+
+.section-title {
+  font-size: 20px;
+}
+
+/* ---- 確認の窓 ---- */
+
+.dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100vh - 72px);
+  padding: 20px 24px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgb(20 22 27 / 24%);
+  color: var(--ink);
+  animation: dialog-in 0.2s ease-out;
+}
+
+/* 位置を動かす形の動きにすると、中に置いた上の帯がずれるので、濃さだけを変える */
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.dialog-wide {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.dialog::backdrop {
+  background: rgb(20 22 27 / 40%);
+}
+
+.dialog h2 {
+  font-size: 20px;
+}
+
+.dialog p {
+  margin: 10px 0 16px;
+}
+
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.dialog-form .help {
+  margin: 0;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.dialog .notice {
+  margin: 0 0 12px;
+}
+
+/* 後ろの帯の代わりに、窓を動かす所と右上の3つを出す */
+.dialog-tbar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  height: 44px;
+}
+
+.dialog-tbar .cap {
+  background: var(--panel);
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1000px) {
+  .tbar-search {
+    left: 46%;
+    width: 32%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation: none !important;
+  }
+}

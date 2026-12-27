@@ -1,0 +1,14 @@
+[package]
+name = "minutes-fetch"
+version = "0.1.0"
+description = "モデルの取得と照合。受け取るだけで、利用者の物は送らない"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+sha2 = "0.11"
+# 暗号化の通信は Windows に最初から入っている仕組み（SChannel）と証明書を使う
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
+
+[dev-dependencies]
+minutes-core = { path = "../minutes-core" }

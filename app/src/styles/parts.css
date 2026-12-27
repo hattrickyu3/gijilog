@@ -1,0 +1,595 @@
+/* ---- 共通の部品：辞書の表、まとめて直す窓、話者の列、要約、再生の帯 ---- */
+
+.library {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.library th {
+  padding: 6px 12px;
+  border-bottom: 2px solid var(--ink);
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.library td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.library th:first-child,
+.library td:first-child {
+  padding-left: 4px;
+}
+
+.library .tag {
+  vertical-align: middle;
+}
+
+.library td.library-actions {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.word-surface {
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.word-note {
+  display: block;
+  color: var(--ink2);
+  font-weight: 400;
+  font-size: 14px;
+}
+
+.word-list {
+  overflow-wrap: anywhere;
+}
+
+.word-switch {
+  white-space: nowrap;
+}
+
+.resume-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  padding: 10px 18px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.resume-note {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.resume-note svg {
+  flex-shrink: 0;
+}
+
+.export-notice {
+  flex-wrap: wrap;
+}
+
+.export-notice > span {
+  flex: 1 1 320px;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 2px 6px 4px;
+  padding: 2px 4px 2px 10px;
+  border-left: 3px solid var(--ink);
+  font-size: 15px;
+}
+
+.suggestion {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.suggestion svg {
+  flex-shrink: 0;
+}
+
+.word-pair {
+  align-items: flex-end;
+}
+
+.word-arrow {
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
+
+.span-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.span-field legend {
+  padding: 0 0 4px;
+}
+
+.span-choice,
+.word-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.span-choice input,
+.word-switch input,
+.hit input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.span-lines {
+  flex-basis: 100%;
+}
+
+.dialog .found-count {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+}
+
+.found-count strong {
+  font-size: 28px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hits,
+.candidates,
+.applied ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hits,
+.candidates {
+  max-height: 38vh;
+  overflow-y: auto;
+  border-top: 1px solid var(--ink);
+}
+
+.hits li,
+.candidates li,
+.applied li {
+  border-bottom: 1px solid var(--line);
+}
+
+.hit {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 4px;
+  cursor: pointer;
+}
+
+.hit input {
+  margin-top: 4px;
+}
+
+.hit .line-time {
+  flex-shrink: 0;
+  padding-top: 0;
+}
+
+.hit-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hit del {
+  color: var(--bad);
+}
+
+.hit ins {
+  margin-left: 2px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #e2efe7;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.hit:has(input:not(:checked)) .hit-text {
+  text-decoration: line-through;
+}
+
+.dialog .locked-hits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-height: 120px;
+  margin: 0;
+  overflow-y: auto;
+  font-size: 15px;
+}
+
+.dialog .locked-hits span {
+  flex: 1;
+  min-width: 60%;
+}
+
+.applied {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 2px solid var(--ink);
+}
+
+.applied h3 {
+  margin: 0 0 4px;
+}
+
+.applied ul {
+  max-height: 22vh;
+  overflow-y: auto;
+}
+
+.applied li,
+.candidates li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+}
+
+.dialog .candidates-lead {
+  margin: 8px 0 12px;
+}
+
+.candidate-words {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 17px;
+}
+
+.candidate-lines {
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.speaker-naming {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.speaker-naming .inline-input {
+  width: 14em;
+}
+
+/* ---- 話者で分けて読む ---- */
+
+.speaker-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 16px 8px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.speaker-list,
+.speaker-sides {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.speaker-choice,
+.speaker-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.speaker-choice:hover,
+.speaker-side:hover {
+  border-color: var(--ink);
+}
+
+.speaker-choice[aria-pressed="true"],
+.speaker-side[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.speaker-choice svg {
+  flex-shrink: 0;
+}
+
+.speaker-label {
+  overflow: hidden;
+  max-width: 14em;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.speaker-length {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.speaker-note {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* ---- 再生の帯 ---- */
+
+.player {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 16px;
+  border-top: 1px solid var(--line);
+  background: #fff;
+  font-size: 14px;
+}
+
+.player > svg {
+  flex-shrink: 0;
+}
+
+.player-missing {
+  flex: 1;
+}
+
+.player-position {
+  flex: 1;
+  min-width: 80px;
+  accent-color: var(--ink);
+}
+
+.player-time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-speed select {
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.player-volume {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.player-volume input {
+  width: 88px;
+  accent-color: var(--ink);
+}
+
+/* ---- 重要な発言と要約 ---- */
+
+/* 本文と同じ列に流し、左の線で「本文ではない」ことを示す */
+.note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 6px 4px 8px 14px;
+  border-left: 3px solid var(--ink);
+}
+
+.note-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  width: 100%;
+  min-height: 34px;
+}
+
+.note-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.note-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.note-header .note-tools {
+  margin-left: auto;
+}
+
+.note-about {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 14px;
+}
+
+.note-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 15px;
+}
+
+.summary-points,
+.sent-texts ul {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evidence:hover {
+  background: var(--hover);
+}
+
+.summary-points li {
+  position: relative;
+  max-width: 50em;
+  padding: 3px 0 3px 18px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.summary-points li::before {
+  position: absolute;
+  top: 15px;
+  left: 4px;
+  width: 6px;
+  height: 2px;
+  background: var(--ink);
+  content: "";
+}
+
+.evidence {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.evidence-none {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  color: var(--warn);
+  font-size: 14px;
+}
+
+.summary-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.sent-texts {
+  margin: 4px 0;
+  font-size: 15px;
+}
+
+.sent-texts summary {
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.sent-texts summary svg {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+.sent-texts ul {
+  padding: 2px 0 6px 18px;
+}
+
+.delete-warning {
+  display: flex;
+  gap: 8px;
+}
+
+.delete-warning svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+/* 済んだことの知らせ。本文の下に出し、読んでいる所を動かさない */
+.undo {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+
+.undo > span {
+  flex: 0 1 auto;
+}
+
+.undo > .btn-icon {
+  margin-left: auto;
+}
+
+@media (max-width: 860px) {
+  .word-pair,
+  .span-lines {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .word-arrow {
+    align-self: center;
+    margin: 0;
+    transform: rotate(90deg);
+  }
+}
