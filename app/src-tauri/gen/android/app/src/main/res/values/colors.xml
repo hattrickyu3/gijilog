@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 上の帯と同じ色（base.css の panel） -->
+    <color name="paper">#FFF4F5F8</color>
+    <!-- アイコンの地の色。元画像の地と同じ -->
+    <color name="icon_paper">#FFFFFFFF</color>
+</resources>

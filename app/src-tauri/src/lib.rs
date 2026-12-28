@@ -1,14 +1,20 @@
 //! アプリの殻。部品を組み立てて、画面とつなぐだけにする（設計書 4.1）。
 
+#[cfg(windows)]
 mod ai_link;
 mod commands;
 #[cfg(debug_assertions)]
 mod dev_commands;
+#[cfg(target_os = "android")]
+mod phone;
 mod system;
+#[cfg(windows)]
+mod windows;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+#[cfg(windows)]
 use ai_link::AiDoor;
 use commands::{Core, Running};
 use minutes_capture::SystemMicrophones;
@@ -19,6 +25,7 @@ use minutes_core::engine::haas::HaasRecognizer;
 use minutes_core::recording::recorder::RecorderTimings;
 use minutes_core::service::{MinutesService, ServiceConfig, ServicePorts};
 use minutes_core::speech::detector::EarshotDetector;
+#[cfg(windows)]
 use minutes_core::store::data_home::{needs_move, settle, Move};
 use minutes_speaker::{SpeakerModel, VoiceMemory};
 use minutes_text_encoder::NexteraBert;
@@ -28,18 +35,25 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 const CLOSE_REQUESTED: &str = "app:close-requested";
 
 /// 公開する前の識別名。この名前の置き場があれば、最初に開いた時に引っ越す
+#[cfg(windows)]
 const OLD_IDENTIFIER: &str = "local.realtime.minutes";
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let builder = tauri::Builder::default();
     // 二重起動の検査は、ほかの部品より先に入れる決まり
-    let builder = tauri::Builder::default()
+    #[cfg(windows)]
+    let builder = builder
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
                 let _ = window.set_focus();
             }
         }))
-        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_dialog::init());
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(phone::plugin());
+    let builder = builder
         .setup(|app| {
             app.manage(Core::default());
             let handle = app.handle().clone();
@@ -63,14 +77,21 @@ pub fn run() {
     builder
         .invoke_handler(tauri::generate_handler![
             commands::app_bootstrap,
+            #[cfg(windows)]
             commands::ai_link_get,
+            #[cfg(windows)]
             commands::ai_link_turn,
+            #[cfg(windows)]
             commands::ai_connect,
+            #[cfg(windows)]
             commands::ai_disconnect,
+            #[cfg(windows)]
             commands::ai_reads,
             commands::settings_update,
+            #[cfg(windows)]
             commands::save_root_pick,
             commands::save_root_use_default,
+            #[cfg(windows)]
             commands::model_import,
             commands::model_download,
             commands::model_download_cancel,
@@ -79,6 +100,8 @@ pub fn run() {
             commands::mic_test_start,
             commands::mic_test_stop,
             commands::recording_start,
+            commands::audio_import,
+            commands::audio_import_cancel,
             commands::recording_pause,
             commands::recording_resume,
             commands::recording_stop,
@@ -89,7 +112,12 @@ pub fn run() {
             commands::session_rename,
             commands::session_delete,
             commands::session_export,
+            #[cfg(windows)]
             commands::session_open_folder,
+            #[cfg(target_os = "android")]
+            commands::session_share,
+            #[cfg(target_os = "android")]
+            commands::session_save_copy,
             commands::session_audio_path,
             commands::storage_used,
             commands::memo_add,
@@ -139,8 +167,15 @@ pub fn run() {
             if let RunEvent::Exit = event {
                 // 先に窓口を閉じ、書き終えてから終わる
                 if let Some(running) = app.state::<Core>().if_open() {
+                    #[cfg(windows)]
                     running.ai_door.close();
                     running.service.shutdown();
+                }
+                // 書き終えたので、すぐに終わる。ふつうに終わると、Android の画面の部品が片づけの順番を誤って落ちる
+                // 安全：引数は終わりの番号だけ。残っているスレッドも、ここで一緒に終わる
+                #[cfg(target_os = "android")]
+                unsafe {
+                    libc::_exit(0)
                 }
             }
         });
@@ -157,6 +192,7 @@ struct Folders {
     /// 識別名のフォルダには画面の部品（WebView2）も作業用の物を作るので、その中の `data` を使う
     data: PathBuf,
     /// 識別名を変える前の置き場
+    #[cfg(windows)]
     old_data: PathBuf,
     user: Option<PathBuf>,
 }
@@ -168,26 +204,38 @@ impl Folders {
         if let Some(root) = std::env::var_os("MINUTES_TEST_HOME").map(PathBuf::from) {
             return Ok(Self {
                 data: root.join("data"),
+                #[cfg(windows)]
                 old_data: root.join("old-data"),
                 user: Some(root.join("user")),
             });
         }
-        Ok(Self {
+        #[cfg(windows)]
+        return Ok(Self {
             data: app.path().app_local_data_dir()?.join("data"),
             old_data: app.path().local_data_dir()?.join(OLD_IDENTIFIER),
             user: app.path().home_dir().ok(),
-        })
+        });
+        // ほかのアプリからは見えない、アプリの中の置き場だけを使う。
+        // 書き出した物は files の中に置き、「共有」の時だけ、その1件をほかのアプリへ渡す（file_paths.xml）
+        #[cfg(target_os = "android")]
+        {
+            let home = app.path().app_local_data_dir()?;
+            Ok(Self {
+                data: home.join("data"),
+                user: Some(home.join("files")),
+            })
+        }
     }
 }
 
 /// アプリに埋め込んだ、AI の側が起動する中継ぎ。`npm run build:exe` が先に組み立て、場所を渡す
-#[cfg(not(debug_assertions))]
+#[cfg(all(windows, not(debug_assertions)))]
 fn relay_bytes() -> std::io::Result<Vec<u8>> {
     Ok(include_bytes!(env!("GIJILOG_RELAY_EXE")).to_vec())
 }
 
 /// 開発ビルドでは、`cargo build -p minutes-mcp` で作った物を使う
-#[cfg(debug_assertions)]
+#[cfg(all(windows, debug_assertions))]
 fn relay_bytes() -> std::io::Result<Vec<u8>> {
     std::fs::read(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -201,10 +249,21 @@ struct Opened {
     /// 引っ越せなかった理由
     trouble: Option<AppError>,
     /// 前の置き場のまま使う間、持っておく
-    old_app_stopped: Option<system::OldAppStopped>,
+    #[cfg(windows)]
+    old_app_stopped: Option<windows::OldAppStopped>,
+}
+
+/// Android 版には、前の識別名の版が無い
+#[cfg(target_os = "android")]
+fn open_data(folders: &Folders, _: impl Fn(String) -> AppError) -> Result<Opened, AppError> {
+    Ok(Opened {
+        data: folders.data.clone(),
+        trouble: None,
+    })
 }
 
 /// 使う置き場を決める。要れば、前の版のアプリが動いていないことを確かめてから引っ越す
+#[cfg(windows)]
 fn open_data(folders: &Folders, failed: impl Fn(String) -> AppError) -> Result<Opened, AppError> {
     let as_is = |data| Opened {
         data,
@@ -214,7 +273,8 @@ fn open_data(folders: &Folders, failed: impl Fn(String) -> AppError) -> Result<O
     if !needs_move(&folders.data, &folders.old_data).map_err(|e| failed(e.to_string()))? {
         return Ok(as_is(folders.data.clone()));
     }
-    let stopped = system::OldAppStopped::hold(OLD_IDENTIFIER).map_err(|e| failed(e.to_string()))?;
+    let stopped =
+        windows::OldAppStopped::hold(OLD_IDENTIFIER).map_err(|e| failed(e.to_string()))?;
     let Some(stopped) = stopped else {
         return Err(AppError {
             code: ErrorCode::InvalidState,
@@ -249,6 +309,7 @@ fn open_service(app: &AppHandle) -> Result<Running, AppError> {
     };
     let folders = Folders::find(app).map_err(|e| failed(e.to_string()))?;
     let opened = open_data(&folders, failed)?;
+    #[cfg(windows)]
     let parts = opened.data.join("connect");
     let config = ServiceConfig {
         data_folder: opened.data,
@@ -282,16 +343,33 @@ fn open_service(app: &AppHandle) -> Result<Running, AppError> {
         new_detector: Box::new(|| Box::new(EarshotDetector::default())),
         fetch_model: Box::new(system::fetch_model),
     };
-    let pipe = minutes_link::pipe_name().map_err(|e| failed(e.to_string()))?;
     let service = MinutesService::open(config, ports).map_err(|e| failed(e.to_string()))?;
     let service = Arc::new(service);
-    let ai_door = AiDoor::new(service.clone(), pipe, parts, relay_bytes);
-    let troubles = opened.trouble.into_iter().chain(ai_door.resume().err());
-    let troubles = Mutex::new(troubles.collect());
+    let troubles = opened.trouble.into_iter();
+    #[cfg(windows)]
+    let (ai_door, troubles) = {
+        let pipe = minutes_link::pipe_name().map_err(|e| failed(e.to_string()))?;
+        let ai_door = AiDoor::new(service.clone(), pipe, parts, relay_bytes);
+        let trouble = ai_door.resume().err();
+        (ai_door, troubles.chain(trouble))
+    };
+    // 保存先は選べない（アプリの中だけ）ので、最初に開いた時に決めておく
+    #[cfg(target_os = "android")]
+    let troubles = troubles.chain(settle_save_root(&service).err());
     Ok(Running {
         service,
+        #[cfg(windows)]
         ai_door,
-        troubles,
+        troubles: Mutex::new(troubles.collect()),
+        #[cfg(windows)]
         _old_app_stopped: opened.old_app_stopped,
     })
+}
+
+#[cfg(target_os = "android")]
+fn settle_save_root(service: &MinutesService) -> Result<(), AppError> {
+    if service.bootstrap().settings.save_root.is_none() {
+        service.use_default_save_root()?;
+    }
+    Ok(())
 }

@@ -2,11 +2,11 @@
 
 **使ってみる：[紹介ページ](https://hattrickyu3.github.io/gijilog/)　／　[ダウンロード（Releases）](https://github.com/hattrickyu3/gijilog/releases)**
 
-Windows 11（64ビット）用の試用版です。署名が無いので、開く時に「Windows によって PC が保護されました」と出ます。進み方と、ファイルの確かめ方は[紹介ページ](https://hattrickyu3.github.io/gijilog/#warning)に、今の弱点は [分かっている不具合](KNOWN-ISSUES.md) にあります。
+Windows 11（64ビット）用と、Android（arm64、Android 8 以降）用の試用版です。Windows 版は署名が無いので、開く時に「Windows によって PC が保護されました」と出ます。進み方と、ファイルの確かめ方は[紹介ページ](https://hattrickyu3.github.io/gijilog/#warning)に、Android 版の入れ方と注意は[こちら](https://hattrickyu3.github.io/gijilog/#android)に、今の弱点は [分かっている不具合](KNOWN-ISSUES.md) にあります。
 
-日本語の授業や会議を録音しながら、手元の PC で文字に起こすデスクトップアプリです。録音しながら文字が流れ、`議事録.md` と `音声.wav` ができます。あとから文字・話者・区切りを直し、行を押して聞き返せます。録音中にアプリが落ちても、開き直すと復旧します。専門用語を辞書に入れると、次からは正しい表記で出ます。同じ間違いは、議事録の中でまとめて直せます。声の似かたで「話者1」「話者2」のように行を分け、ある人の発言とほかの人の発言を分けて読めます。録り終えた後に、大事そうな発言に印を付け、そこだけを読めます。録音しながら、時刻つきの自分のメモも残せます。ふだん使っている AI とつなげば、議事録を読ませて、要約を書き込ませることもできます。
+日本語の授業や会議を録音しながら、手元の PC やスマホで文字に起こすアプリです。録音しながら文字が流れ、`議事録.md` と `音声.wav` ができます。もう録音してある音声ファイル（wav・mp3・m4a）も、議事録にできます。あとから文字・話者・区切りを直し、行を押して聞き返せます。録音中にアプリが落ちても、開き直すと復旧します。専門用語を辞書に入れると、次からは正しい表記で出ます。同じ間違いは、議事録の中でまとめて直せます。声の似かたで「話者1」「話者2」のように行を分け、ある人の発言とほかの人の発言を分けて読めます。録り終えた後に、大事そうな発言に印を付け、そこだけを読めます。録音しながら、時刻つきの自分のメモも残せます。Windows 版では、ふだん使っている AI とつなげば、議事録を読ませて、要約を書き込ませることもできます。
 
-音声認識エンジンには **Haas Voice for Android**（Studio Yebisu、Apache-2.0）の Rust 実装 `haas-core` / `haas-cli` を取り込み、モデルは **Haas-ja v1.5 三値版**（約 168MB）を使用します。画面は TypeScript + React、デスクトップアプリの殻は Tauri v2 構成です。
+音声認識エンジンには **Haas Voice for Android**（Studio Yebisu、Apache-2.0）の Rust 実装 `haas-core` / `haas-cli` を取り込み、モデルは **Haas-ja v1.5 三値版**（約 168MB）を使用します。画面は TypeScript + React、アプリの殻は Tauri v2 構成です（Windows 版と Android 版で、同じ画面と部品を使います）。
 
 ---
 
@@ -18,7 +18,7 @@ gijilog/
 ├── Cargo.lock                 # Rust 依存バージョン固定
 ├── LICENSE                    # このアプリのライセンス（MIT）
 ├── NOTICE                     # 取り込み元エンジン・モデル・評価音声の出典とライセンス表記
-├── third-party-notices/       # 使っている部品・モデルのライセンス表記（app-rust.txt と app-web.txt は道具で作る）
+├── third-party-notices/       # 使っている部品・モデルのライセンス表記（app-*.txt は道具で作る）
 ├── README.md                  # このファイル
 ├── CHANGELOG.md               # 変更点
 ├── KNOWN-ISSUES.md            # 分かっている不具合と、まだ確かめていないこと
@@ -43,28 +43,32 @@ gijilog/
 │   └── MEASUREMENTS.md        # 速さ・正確さ・苦手なことの測定結果
 ├── scripts/
 │   ├── check.sh               # 整形・静的検査・型・テストをまとめて確かめる
-│   ├── make_icons.py          # アイコンの全サイズを、元の画像から作り直す
-│   ├── make_notices.py        # 配布用 exe に付ける、部品のライセンス表記を作り直す
+│   ├── make_icons.py          # アイコンの全サイズ（Android 版も）を、元の画像から作り直す
+│   ├── make_notices.py        # 配布用の exe と APK に付ける、部品のライセンス表記を作り直す
 │   ├── watch_network.py       # アプリが外と通信していないかを見張る確認用の道具
 │   ├── download_model.py      # Haas-ja v1.5 モデル（三値版・4ビット版）の取得と SHA-256 検証
 │   └── download_samples.py    # Google FLEURS 日本語テスト音声 3 件の取得
 ├── models/                    # モデル配置先（.safetensors は .gitignore で除外）
 ├── samples/                   # サンプル音声配置先（.wav は .gitignore で除外）
-└── app/                       # Tauri v2 + React + TypeScript デスクトップアプリ
+└── app/                       # Tauri v2 + React + TypeScript のアプリ
     ├── src/                   # features（画面）・domain（計算）・infra（Tauri 呼び出し）・generated（Rust から作る型）
-    └── src-tauri/             # 部品の組み立てと、画面から呼ぶ命令（MSVC でビルド）
+    ├── scripts/               # 配布用の exe（buildExe.mjs）と APK（buildApk.mjs）を作り、中を調べる道具
+    └── src-tauri/             # 部品の組み立てと、画面から呼ぶ命令（Windows 版は MSVC でビルド）
+        └── gen/android/       # Android 版の外側。常駐・許可・共有などの Kotlin は app/src/main/java/ にある
 ```
 
 ---
 
 ## 録音してみる（Windows・ダブルクリック）
 
-1. ダウンロードした `Gijilog-v0.9.0-windows-x64.exe` をダブルクリックする。ソースから作る時は、フォルダ内の **`アプリを起動.bat`** をダブルクリックする（最初の1回は、組み立てに時間がかかります）。
+1. ダウンロードした `Gijilog-v0.10.0-windows-x64.exe` をダブルクリックする。ソースから作る時は、フォルダ内の **`アプリを起動.bat`** をダブルクリックする（最初の1回は、組み立てに時間がかかります）。
 2. 設定の画面が開く。「速さと正確さ」の「標準」を選び、取得のボタンを押す（約168MB。受け取るだけで、音声や文字は送らない）。すでに `models` フォルダにある時は、「手元のファイルを使う」で `haas-ja-ternary.safetensors` を選んでもよい。
 3. 「使うマイク」を選び、「試す」を押して、話すと棒が動くか見る。
 4. 「保存先」の「おすすめの場所を使う」を押す。
 5. 左上の「←」で一覧に戻り、「録音を始める」を押す。名前は、録音中でも後からでも、上の大きな欄に入れられる。入れなければ日時が名前になる。
 6. 終わったら「停止する」を押す。
+
+**もう録音してあるファイルを使う時**：一覧の上の「音声ファイルを取り込む」を押し、wav・mp3・m4a を1つ選ぶ。音声を写し終えると議事録の画面が開き、文字が1行ずつ出る。その後は、録音した物と同じように使える。名前は、元のファイルの名前になる。マイクは要らない。元のファイルは変わらず、取り込んだ後は消しても動かしてもよい。読むのも変えるのも、この PC の中だけで行う。
 
 録音中にマイクを替えたい時は、名前の下の欄で選ぶ。録音は止まらない。話題の区切りと見出しは、停止した後に付く。
 
@@ -266,10 +270,39 @@ npm run build:exe
 
 開発ビルドだけ、環境変数 `MINUTES_TEST_HOME` にフォルダを入れると、設定・録音・保存先をその中に作ります（ふだんのデータに触らずに試せます）。
 
-### 5. データの置き場
+### 5. Android 版（APK）を作る
+
+要る物：
+
+1. **JDK**（17 以上。25 で確かめた）
+2. **Android SDK**（`platforms;android-37.0` と `build-tools;37.0.0`）と **NDK**（r30 で確かめた）。使う時は、Google の利用規約への同意が要る
+3. **Rust の Android 用の部品**（`rustup target add aarch64-linux-android --toolchain stable-x86_64-pc-windows-msvc`）
+
+SDK と NDK の場所を、環境変数に入れます（場所は、自分の PC に合わせて変える）。
+
+```powershell
+$env:ANDROID_HOME = "D:\android-sdk"
+```
+
+```powershell
+$env:NDK_HOME = "D:\android-sdk\ndk\30.0.16248370"
+```
+
+`app` フォルダで次を実行すると、`app\src-tauri\target\apk\gijilog.apk` ができます。
+
+```powershell
+npm run build:apk
+```
+
+- exe と同じように、この PC の場所が残っていないかを、APK の中の全部のファイルで調べます。
+- 環境変数 `GIJILOG_SIGNING` に、鍵 `gijilog.p12` と、その合言葉を書いた `password.txt` の入ったフォルダを入れると、署名まで行います。鍵は、このフォルダの外に置いてください。無ければ署名は付かず、そのままではスマホに入れられません。
+- 自分の鍵で署名した APK は、配布している版の上には入れられません（Android の決まり）。
+
+### 6. データの置き場
 
 - 書き出した `議事録.md` と `音声.wav` は、設定で選んだ保存先にあります。
 - 録音の記録・辞書・設定・取得したモデルは `%LOCALAPPDATA%\local.gijilog\data` にあります。
+- Android 版では、全部がアプリの中（ほかのアプリから見えない所）にあります。アプリを消すと、全部消えます。
 - 公開する前の版を使っていた PC では、最初に開いた時に、前の置き場から写して引き継ぎます。前の置き場は消さず、控えとして残します。写せなかった時は、前の置き場のまま動きます。
 
 ### ソースの中の番号について
@@ -288,12 +321,12 @@ npm run build:exe
 
 取り込んだ物と使っている物には、それぞれのライセンスが残ります。配る時は、そちらも守ってください。
 
-| 物 | ライセンス | 配布用の exe に入るか |
+| 物 | ライセンス | 配布用の exe と APK に入るか |
 |---|---|---|
 | このアプリのために書いた部分（下の行を除く全部） | MIT | 入る |
 | 聞き取りエンジン `crates/haas-core`・`crates/haas-cli`（ここで足した変更も含む） | Apache-2.0（[全文](third-party-notices/Apache-2.0.txt)） | 入る |
 | 文を読むモデルの計算の手順（`nexterabert-v2-body.onnx`） | MIT（RikkaBotan） | 入る |
-| Rust の部品・画面の部品 | それぞれ（MIT・Apache-2.0・MPL-2.0 など。[Rust](third-party-notices/app-rust.txt)・[画面](third-party-notices/app-web.txt)） | 入る |
+| Rust の部品・画面の部品 | それぞれ（MIT・Apache-2.0・MPL-2.0 など。[Rust](third-party-notices/app-rust.txt)・[画面](third-party-notices/app-web.txt)・[Android 版だけの物](third-party-notices/app-android.txt)） | 入る |
 | 聞き取り・声・文を読むモデル | Apache-2.0・Apache-2.0・MIT | 入らない（使う人が取得する） |
 | 評価に使った FLEURS の文の一部（`crates/haas-core/testdata`） | CC BY 4.0 | 入らない |
 

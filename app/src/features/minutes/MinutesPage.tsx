@@ -10,12 +10,14 @@ import {
   Flag,
   FolderOpen,
   History,
+  HardDriveDownload,
   Hourglass,
   LoaderCircle,
   Pause,
   Pencil,
   Replace,
   Save,
+  Share2,
   Split,
   Square,
   Trash2,
@@ -30,9 +32,11 @@ import { MAX_WORD_CHARS } from "../../domain/dictionary";
 import type { LoadedSession } from "../../domain/liveSession";
 import {
   formatClock,
+  formatRest,
   givenName,
   isOpenForRecording,
   lateness,
+  recognizedPercent,
   relistenPlan,
   toAppError,
 } from "../../domain/minutesDisplay";
@@ -50,6 +54,7 @@ import {
 import type { ExportStatus } from "../../generated/ExportStatus";
 import type { OnConflict } from "../../generated/OnConflict";
 import type { SaveRootCheck } from "../../generated/SaveRootCheck";
+import { isPhone, THIS_DEVICE } from "../../infra/platform";
 import { minutes } from "../../infra/tauriBridge";
 import { DeleteDialog } from "../library/DeleteDialog";
 import { RenameDialog } from "../library/RenameDialog";
@@ -65,6 +70,7 @@ import { LiveClock } from "./LiveClock";
 import { MemoPanel } from "./MemoPanel";
 import { MicPicker } from "./MicPicker";
 import { NameField } from "./NameField";
+import { PhoneTabs, type PhonePane } from "./PhoneTabs";
 import { NoAudio, PlayerBar, type PlayerHandle } from "./PlayerBar";
 import { RelistenDialog } from "./RelistenDialog";
 import { ResumePanel } from "./ResumePanel";
@@ -197,6 +203,8 @@ function OpenMinutes({
   const [showsSpeakers, setShowsSpeakers] = useState(false);
   const [copied, setCopied] = useState<"done" | "failed" | null>(null);
   const place = useSeenPlace();
+  /** 狭い画面で見せているもの */
+  const [pane, setPane] = useState<PhonePane>("text");
   const { segments } = session.minutes;
   const { speakers, unknownMs } = useMemo(() => speakersOf(segments), [segments]);
   const filter = liveFilter(wantedFilter, speakers);
@@ -245,6 +253,7 @@ function OpenMinutes({
     [isReady, segments, session.sections, session.sectionHints, readOnly, summary.durationMs]
   );
   const isListening = lateness(session.minutes.segments).count > 0;
+  const heard = recognizedPercent(session.minutes.segments);
 
   async function run(action: () => Promise<unknown>) {
     setError(null);
@@ -366,6 +375,7 @@ function OpenMinutes({
         // 絞り込んでいて見えない行のこともある
         setWantedFilter(null);
         setWantsHighlights(false);
+        setPane("text");
         requestAnimationFrame(() => {
           const element =
             line && text.current?.querySelector<HTMLElement>(`[data-line="${line.id}"]`);
@@ -418,6 +428,7 @@ function OpenMinutes({
 
   /** 柱の話題を押したら、その見出しを一番上に出す */
   function toTopic({ kind, atMs }: Topic) {
+    setPane("text");
     const box = text.current?.querySelector(".lines");
     const heading = box?.querySelector<HTMLElement>(`.section-row[data-ms="${atMs}"]`);
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -536,6 +547,7 @@ function OpenMinutes({
     canRelisten: canPlay && relistening.lines > 0,
     speakerTool,
     highlighting,
+    isPhone,
   });
   const tools: Readonly<Record<MinutesTool, ToolButton>> = {
     stop: {
@@ -605,6 +617,25 @@ function OpenMinutes({
       isDisabled: isBusy,
       onChoose: () => void run(() => minutes.openFolder(id)),
     },
+    share: {
+      label: "共有する",
+      Icon: Share2,
+      about: "議事録.md と音声.wav を、選んだアプリへ渡します",
+      isDisabled: isBusy,
+      onChoose: () => void run(() => minutes.share(id)),
+    },
+    saveCopy: {
+      label: "端末に保存",
+      Icon: HardDriveDownload,
+      about: "議事録.md と音声.wav の写しを、選んだフォルダに置きます",
+      isDisabled: isBusy,
+      onChoose: () =>
+        void run(async () => {
+          if (await minutes.saveCopy(id)) {
+            setDone({ message: "選んだフォルダに保存しました" });
+          }
+        }),
+    },
     delete: {
       label: "この録音を削除…",
       Icon: Trash2,
@@ -661,7 +692,7 @@ function OpenMinutes({
       label: highlighting === "again" ? "重要な発言を選び直す" : "重要な発言を選ぶ",
       Icon: Flag,
       about: hasTextModel
-        ? "この PC の中だけで、大事そうな発言と、区切りの代表文を抜き出します"
+        ? `${THIS_DEVICE}の中だけで、大事そうな発言と、区切りの代表文を抜き出します`
         : "文を読むモデルが要ります。押すと、設定の画面を開きます",
       isDisabled: isBusy,
       onChoose: () => (hasTextModel ? void pickHighlights() : onSettings()),
@@ -707,7 +738,7 @@ function OpenMinutes({
         {summary.state === "finalizing" && (
           <span className="tool-status" role="status">
             <LoaderCircle className="spin" size={18} strokeWidth={1.8} aria-hidden />
-            仕上げています…
+            {heard === null ? "仕上げています…" : `文字にしています ${heard}%`}
           </span>
         )}
         <div className="acts">
@@ -786,7 +817,8 @@ function OpenMinutes({
 
       </div>
 
-      <div className="body">
+      <PhoneTabs shown={pane} onShow={setPane} />
+      <div className="body" data-pane={pane}>
         {isLive || summary.state === "finalizing" ? (
           <LiveSpine summary={summary} isEmpty={lines === 0} />
         ) : (
@@ -989,7 +1021,7 @@ function Lag({ session }: { readonly session: LoadedSession }) {
       <Hourglass size={15} strokeWidth={1.8} aria-hidden />
       {session.summary.state === "recording"
         ? `約${seconds}秒遅れて聞き取り中`
-        : `残り約${seconds}秒分を文字にしています`}
+        : `残り${formatRest(late.ms)}を文字にしています`}
     </span>
   );
 }
@@ -1027,7 +1059,7 @@ function SaveState({
         <span className="footer-item">
           <CircleCheck className="text-ok" size={15} strokeWidth={2} aria-hidden />
           <span>
-            保存しました：<span className="path">{exportStatus.folder}</span>
+            {isPhone ? "アプリの中に保存しました" : <>保存しました：<span className="path">{exportStatus.folder}</span></>}
           </span>
         </span>
       );

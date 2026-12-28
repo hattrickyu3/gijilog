@@ -5,12 +5,14 @@ import type { SegmentView } from "../generated/SegmentView";
 import {
   addAlert,
   formatClock,
+  formatRest,
   givenName,
   isAtBottom,
   lateness,
   LEVEL_HISTORY,
   originalHearing,
   pushLevel,
+  recognizedPercent,
   relistenPlan,
   settleAudioAlerts,
   shouldFollow,
@@ -81,6 +83,21 @@ describe("議事録の画面の決まり", () => {
     const lines = [line("done", 0, 5_000), line("running", 5_000, 9_000), line("queued", 9_000, 11_000)];
     expect(lateness(lines)).toEqual({ count: 2, ms: 6_000 });
     expect(lateness([])).toEqual({ count: 0, ms: 0 });
+  });
+
+  it("文字になった割合は、行の長さで数え、残っている間は100と言わない", () => {
+    expect(recognizedPercent([])).toBeNull();
+    expect(recognizedPercent([line("done", 0, 5_000), line("empty", 5_000, 6_000)])).toBeNull();
+    expect(recognizedPercent([line("queued", 0, 5_000)])).toBe(0);
+    expect(recognizedPercent([line("done", 0, 3_000), line("running", 3_000, 4_000)])).toBe(75);
+    expect(recognizedPercent([line("done", 0, 9_999), line("queued", 9_999, 10_000)])).toBe(99);
+  });
+
+  it("残りの長さは、2分から分で書き、0とは書かない", () => {
+    expect(formatRest(0)).toBe("約1秒分");
+    expect(formatRest(119_400)).toBe("約119秒分");
+    expect(formatRest(120_000)).toBe("約2分ぶん");
+    expect(formatRest(1_790_000)).toBe("約30分ぶん");
   });
 
   it("音量の並びは長さが変わらず、新しいものが右端に入る", () => {

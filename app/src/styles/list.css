@@ -56,6 +56,33 @@
   transform: scale(0.97);
 }
 
+.top .btn {
+  height: 38px;
+}
+
+/* 録音中に取り込みが続いていて幅が足りない時は、2段になる */
+.importing {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.importing progress {
+  width: 130px;
+  height: 8px;
+  accent-color: var(--ink);
+}
+
+/* 数字が増えても、取りやめるボタンが動かない */
+.importing-label {
+  min-width: 190px;
+}
+
 .rec-missing {
   display: flex;
   flex-wrap: wrap;

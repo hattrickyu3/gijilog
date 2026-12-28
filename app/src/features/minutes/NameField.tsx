@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 
+import { isPhone } from "../../infra/platform";
+
 /** 名前の長さの上限。Rust 側（MAX_TITLE_CHARS）と同じ */
 const MAX_NAME = 100;
 
@@ -11,6 +13,7 @@ const MAX_NAME = 100;
  *   - Enter か欄の外を押すと1回だけ保存し、Esc なら元に戻す。変わっていなければ保存しない
  *   - 保存できなければ、打った文字を欄に残す
  *   - 日本語の変換を確定する Enter では、保存しない
+ *   - 録音を始めた時に欄を選んでおくのは PC だけ。スマホでは、キーボードが開いて本文を隠すので選ばない
  *   - 欄を選んでいる間に AI が題名を付けても、打っていなければ、前の名前で上書きしない
  */
 export function NameField({
@@ -21,7 +24,7 @@ export function NameField({
 }: {
   /** 今の名前。まだ付けていなければ空 */
   readonly name: string;
-  /** 録音を始めたばかりか。すぐ打てるように、欄を選んでおく */
+  /** 録音を始めたばかりか。PC では、すぐ打てるように、欄を選んでおく */
   readonly isNew: boolean;
   readonly canChange: boolean;
   /** 保存できなければ、例外を投げる */
@@ -34,7 +37,7 @@ export function NameField({
   const nameAtFocus = useRef(name);
 
   useEffect(() => {
-    if (isNew) {
+    if (isNew && !isPhone) {
       input.current?.focus();
     }
   }, []);

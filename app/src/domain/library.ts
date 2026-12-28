@@ -82,6 +82,11 @@ export function chosenMic(
   return mics?.find((mic) => (deviceId ? mic.id === deviceId : mic.isDefault));
 }
 
+/** 音声ファイルを取り込めるか。マイクは要らない */
+export function canImport(bootstrap: Pick<Bootstrap, "settings" | "models">): boolean {
+  return missingForRecording(bootstrap, null).length === 0;
+}
+
 /** 録音を始めるのに、まだ足りないもの。マイクを調べている間は、マイクを数えない */
 export function missingForRecording(
   { settings, models }: Pick<Bootstrap, "settings" | "models">,

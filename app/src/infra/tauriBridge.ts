@@ -153,6 +153,16 @@ export const minutes = {
   startMicTest: (deviceId: string | null) => call<null>("mic_test_start", { deviceId }),
   stopMicTest: () => call<null>("mic_test_stop"),
   startRecording: (request: RecordingRequest) => call<SessionView>("recording_start", { request }),
+  /**
+   * 音声ファイルを選ぶ窓が開き、選んだ1つを議事録にする。取り消したか、取りやめたら null。
+   * onProgress には、選んだ後で、進んだ割合（0〜100）が届く。文字は、返った後に1行ずつ届く
+   */
+  importAudio: (onProgress: (percent: number) => void) => {
+    const channel = new Channel<number>();
+    channel.onmessage = onProgress;
+    return call<SessionView | null>("audio_import", { onProgress: channel });
+  },
+  cancelAudioImport: () => call<null>("audio_import_cancel"),
   pauseRecording: (sessionId: string) => call<SessionSummary>("recording_pause", { sessionId }),
   /** deviceId が null なら、それまでと同じマイク */
   resumeRecording: (sessionId: string, deviceId: string | null) =>
@@ -179,6 +189,10 @@ export const minutes = {
   exportSession: (sessionId: string, onConflict: OnConflict) =>
     call<ExportStatus>("session_export", { sessionId, onConflict }),
   openFolder: (sessionId: string) => call<null>("session_open_folder", { sessionId }),
+  /** Android だけ：書き出した2ファイルを、ほかのアプリへ渡す。相手は、利用者が Android の画面で選ぶ */
+  share: (sessionId: string) => call<null>("session_share", { sessionId }),
+  /** Android だけ：2ファイルの写しを、利用者が選んだフォルダに置く。取り消したら false */
+  saveCopy: (sessionId: string) => call<boolean>("session_save_copy", { sessionId }),
   /** 再生できる音声の場所（URL）。無ければ null */
   audioUrl: async (sessionId: string) => {
     const path = await call<string | null>("session_audio_path", { sessionId });

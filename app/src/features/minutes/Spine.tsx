@@ -7,7 +7,8 @@ import type { HighlightView } from "../../generated/HighlightView";
 import { useElapsed } from "./LiveClock";
 import { useSeenMs, type SeenPlace } from "./seenPlace";
 
-const NOTE = "話題の区切りと見出しは、停止したあとに付きます。";
+const NOTE_RECORDING = "話題の区切りと見出しは、停止したあとに付きます。";
+const NOTE_FINALIZING = "話題の区切りと見出しは、全部が文字になると付きます。";
 
 /** 時間の柱。録音1本を縦の帯で表し、目次と現在地を兼ねる */
 export function Spine({
@@ -61,7 +62,7 @@ export function Spine({
   );
 }
 
-/** 録音中の柱。まだ割れていない1本で、目盛りと「いま」だけを出す */
+/** 録音中と仕上げ中の柱。まだ割れていない1本で、目盛りと「いま」（仕上げ中は終わりの時刻）だけを出す */
 export function LiveSpine({
   summary,
   isEmpty,
@@ -71,14 +72,17 @@ export function LiveSpine({
   readonly isEmpty: boolean;
 }) {
   const elapsed = Math.floor(useElapsed(summary) / 1000) * 1000;
+  const isFinalizing = summary.state === "finalizing";
+  const note = isFinalizing ? NOTE_FINALIZING : NOTE_RECORDING;
+  const now = `${formatClock(elapsed)}${isFinalizing ? "" : " いま"}`;
   return (
     <aside className="spine" aria-label="ここまでの流れ">
       <h2>ここまでの流れ</h2>
       {isEmpty ? (
         <div className="born">
           <i aria-hidden />
-          <span>{formatClock(elapsed)} いま</span>
-          <p>{NOTE}</p>
+          <span>{now}</span>
+          <p>{note}</p>
         </div>
       ) : (
         <div className="flow">
@@ -89,8 +93,8 @@ export function LiveSpine({
                 {formatClock(ms)}
               </span>
             ))}
-            <span className="tick-now">{formatClock(elapsed)} いま</span>
-            <p>{NOTE}</p>
+            <span className="tick-now">{now}</span>
+            <p>{note}</p>
           </div>
         </div>
       )}

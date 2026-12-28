@@ -7,8 +7,14 @@ license = "MIT"
 
 [dependencies]
 sha2 = "0.11"
+
+[target.'cfg(windows)'.dependencies]
 # 暗号化の通信は Windows に最初から入っている仕組み（SChannel）と証明書を使う
 ureq = { version = "3", default-features = false, features = ["native-tls"] }
+
+[target.'cfg(not(windows))'.dependencies]
+# Windows の外（Android）では、OpenSSL の要らない部品（rustls）と、中に持つ証明書の一覧（Mozilla の物）を使う
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [dev-dependencies]
 minutes-core = { path = "../minutes-core" }

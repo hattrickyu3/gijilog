@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ChevronDown, Mic } from "lucide-react";
 
 import { toAppError } from "../../domain/minutesDisplay";
+import { isPhone } from "../../infra/platform";
 import { minutes, onAppEvents } from "../../infra/tauriBridge";
 import { useMics } from "../settings/useMics";
 import { MicLevel } from "./LiveClock";
@@ -63,6 +64,10 @@ export function MicPicker({
     }
   }
 
+  // スマホのマイクは1つで、選ぶ物が無い
+  if (isPhone) {
+    return <MicLevel sessionId={sessionId} />;
+  }
   const isKnown = mics?.some((mic) => mic.id === current) ?? false;
   return (
     <>

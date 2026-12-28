@@ -1,13 +1,14 @@
 {
   "name": "gijilog",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.10.0",
   "type": "module",
   "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:exe": "node scripts/buildExe.mjs",
+    "build:apk": "node scripts/buildApk.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri"

@@ -7,6 +7,7 @@
 mod ai_link;
 mod correction;
 mod highlights;
+mod import;
 mod library;
 mod speakers;
 mod summary;
@@ -20,6 +21,7 @@ pub use correction::{
     DICTIONARY_UNREADABLE_CODE,
 };
 pub use highlights::TextModelStatus;
+pub use import::IMPORT_DAMAGED_CODE;
 pub use library::{MODEL_NEEDED_CODE, SESSION_UNREADABLE_CODE};
 pub use speakers::SpeakerModelStatus;
 
@@ -217,6 +219,8 @@ pub struct MinutesService {
     recovered: Mutex<Option<Vec<String>>>,
     /// 取得中のモデルのファイル名と、取りやめの印
     downloads: Mutex<HashMap<&'static str, Arc<AtomicBool>>>,
+    /// 音声ファイルを取り込んでいる間だけ、取りやめの印を持つ。`running` の後に押さえる
+    importing: Mutex<Option<Arc<AtomicBool>>>,
     /// 裏の計算の順番。話者係と、文を読む係で分け合う
     work_turns: Arc<WorkTurns>,
     /// つないだ AI の頼みごとを、1つずつ片付けるための順番
@@ -248,6 +252,7 @@ impl MinutesService {
             running: Mutex::default(),
             recovered: Mutex::default(),
             downloads: Mutex::default(),
+            importing: Mutex::default(),
             work_turns: Arc::default(),
             ai_turn: Mutex::default(),
             ai_reads: Mutex::new(AiReadLog::new(&config.data_folder)),
@@ -583,7 +588,13 @@ impl MinutesService {
 
         // ここから先の失敗では、開いたマイクを閉じてから返す
         let started = self
-            .new_doc(&request.title, course_name.as_deref(), &mic)
+            .new_doc(
+                &request.title,
+                course_name.as_deref(),
+                TrackSource::Microphone {
+                    device_name: mic.name.clone(),
+                },
+            )
             .and_then(|mut doc| {
                 self.give_dictionary(&mut doc);
                 let recognizer = self.load_recognizer(&model_path, model)?;
@@ -615,7 +626,7 @@ impl MinutesService {
         &self,
         title: &str,
         course_name: Option<&str>,
-        mic: &MicInfo,
+        source: TrackSource,
     ) -> Result<SessionDoc, AppError> {
         let now = self.ports.actor.clock.now_rfc3339();
         let next_id = || self.ports.actor.ids.next_id();
@@ -626,9 +637,7 @@ impl MinutesService {
                 title: title.to_owned(),
                 course_id,
                 created_at: now.clone(),
-                source: TrackSource::Microphone {
-                    device_name: mic.name.clone(),
-                },
+                source: source.clone(),
             })
         };
         // 題名がだめなら、授業を足す前に断る
@@ -795,15 +804,23 @@ impl MinutesService {
 
     // ---- 終わり方 ----
 
-    /// 録音中・仕上げ中の議事録があるか。ウィンドウを閉じてよいかの判断に使う。
+    /// 録音を始めてから、停止するまでの間か（一時停止を含む）
+    pub fn is_recording(&self) -> bool {
+        locked(&self.running).recording.is_some()
+    }
+
+    /// 録音中・仕上げ中の議事録か、取り込みの途中の音声ファイルがあるか。ウィンドウを閉じてよいかの判断に使う。
     /// モデルが無くて止まっている仕上げは、待っても終わらないので含めない
     pub fn is_busy(&self) -> bool {
         let running = locked(&self.running);
-        running.recording.is_some() || running.sessions.values().any(OpenSession::is_finishing)
+        self.is_importing()
+            || running.recording.is_some()
+            || running.sessions.values().any(OpenSession::is_finishing)
     }
 
     /// アプリを終える。録れた音と文字を全部書いてから戻る。仕上げの残りは次の起動の復旧が続ける
     pub fn shutdown(&self) {
+        self.cancel_import();
         let Running {
             recording,
             sessions,

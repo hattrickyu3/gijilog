@@ -7,6 +7,7 @@ import { continuesSpeaker, rowsOf, sectionMoves } from "../../domain/minutesRows
 import { lineMarks, summaryOf } from "../../domain/notes";
 import { matchesSpeaker, speakerColors, type Speaker, type SpeakerFilter } from "../../domain/speakers";
 import type { CorrectionSuggestion } from "../../generated/CorrectionSuggestion";
+import { isPhone } from "../../infra/platform";
 import { Line, SectionHeading, SectionHintRow, type LineActions } from "./Line";
 import { NotesPanel } from "./NotesPanel";
 import type { SeenPlace } from "./seenPlace";
@@ -291,7 +292,9 @@ function NoLines({ isRecording }: { readonly isRecording: boolean }) {
         <p>
           話し声が入ると、ここに文字が出ます。
           <br />
-          上の音量の棒が動かないときは、マイクを選び直してください。
+          {isPhone
+            ? "上の音量の棒が動かないときは、通話中でないかを確かめてください。"
+            : "上の音量の棒が動かないときは、マイクを選び直してください。"}
         </p>
       )}
     </div>

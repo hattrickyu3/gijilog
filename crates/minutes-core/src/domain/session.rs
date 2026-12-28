@@ -46,14 +46,16 @@ impl SessionState {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(
-    tag = "type",
-    rename_all = "camelCase",
-    rename_all_fields = "camelCase"
-)]
+/// 音がどこから来たか。ファイルに書く形は `TrackRecord` が決める
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TrackSource {
-    Microphone { device_name: String },
+    Microphone {
+        device_name: String,
+    },
+    /// 取り込んだ音声ファイル。場所は残さず、名前だけを持つ
+    File {
+        file_name: String,
+    },
 }
 
 /// 音の位置と実際の時刻の対応。録音の開始と再開のたびに1つ
@@ -94,7 +96,7 @@ pub enum AudioLocation {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(from = "TrackRecord", into = "TrackRecord")]
 pub struct AudioTrack {
     id: TrackId,
     source: TrackSource,
@@ -103,8 +105,95 @@ pub struct AudioTrack {
     clock_marks: Vec<ClockMark>,
     gaps: Vec<Gap>,
     location: AudioLocation,
+    unknown: UnknownFields,
+}
+
+/// 取り込んだ音声の「マイクの名前」の欄に書く言葉。v0.9.0 のためだけに書き、この版は読まない
+const IMPORTED_DEVICE_NAME: &str = "音声ファイル";
+
+/// `AudioTrack` を `session.json` に書く形。
+///
+/// 約束：
+///   - 取り込んだ音声も、v0.9.0 が読める形で書く。v0.9.0 が知っている `source` はマイクだけで、
+///     知らない種類があると、記録ごと「壊れている」とみなして作り直してしまう。
+///     そこで `source` はマイクの形にし、取り込んだ印（元のファイルの名前）は別の項目に書く。
+///     知らない項目なら、v0.9.0 は捨てずに書き戻す
+///   - マイクで録った音声の形は、v0.9.0 と1文字も変わらない
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TrackRecord {
+    id: TrackId,
+    source: SourceRecord,
+    /// 取り込んだ元のファイルの名前。録音した物には書かない
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    imported_file_name: Option<String>,
+    total_samples: u64,
+    segmented_until: u64,
+    clock_marks: Vec<ClockMark>,
+    gaps: Vec<Gap>,
+    location: AudioLocation,
     #[serde(flatten)]
     unknown: UnknownFields,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+enum SourceRecord {
+    Microphone {
+        device_name: String,
+    },
+    /// 公開前の開発ビルドだけが書いた形。読むだけで、もう書かない
+    #[serde(skip_serializing)]
+    File {
+        file_name: String,
+    },
+}
+
+impl From<TrackRecord> for AudioTrack {
+    fn from(record: TrackRecord) -> Self {
+        let source = match (record.imported_file_name, record.source) {
+            (Some(file_name), _) | (None, SourceRecord::File { file_name }) => {
+                TrackSource::File { file_name }
+            }
+            (None, SourceRecord::Microphone { device_name }) => {
+                TrackSource::Microphone { device_name }
+            }
+        };
+        Self {
+            id: record.id,
+            source,
+            total_samples: record.total_samples,
+            segmented_until: record.segmented_until,
+            clock_marks: record.clock_marks,
+            gaps: record.gaps,
+            location: record.location,
+            unknown: record.unknown,
+        }
+    }
+}
+
+impl From<AudioTrack> for TrackRecord {
+    fn from(track: AudioTrack) -> Self {
+        let (device_name, imported_file_name) = match track.source {
+            TrackSource::Microphone { device_name } => (device_name, None),
+            TrackSource::File { file_name } => (IMPORTED_DEVICE_NAME.to_owned(), Some(file_name)),
+        };
+        Self {
+            id: track.id,
+            source: SourceRecord::Microphone { device_name },
+            imported_file_name,
+            total_samples: track.total_samples,
+            segmented_until: track.segmented_until,
+            clock_marks: track.clock_marks,
+            gaps: track.gaps,
+            location: track.location,
+            unknown: track.unknown,
+        }
+    }
 }
 
 impl AudioTrack {
@@ -192,6 +281,10 @@ fn yes() -> bool {
 #[allow(clippy::trivially_copy_pass_by_ref)] // serde がこの形を求める
 fn is_yes(value: &bool) -> bool {
     *value
+}
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde がこの形を求める
+fn is_no(value: &bool) -> bool {
+    !*value
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -291,6 +384,10 @@ pub struct SessionDoc {
     id: SessionId,
     rev: u64,
     title: String,
+    /// 題名の文字は自動の物と同じでも、取り込んだファイルの名前から付けた物か。
+    /// 文字だけで見分けられる時は書かない
+    #[serde(default, skip_serializing_if = "is_no")]
+    title_is_from_file: bool,
     #[serde(default)]
     course_id: Option<CourseId>,
     created_at: String,
@@ -354,6 +451,15 @@ fn normalize_title(raw: &str) -> Result<String, DomainError> {
     Ok(title.to_owned())
 }
 
+/// 取り込んだ音声ファイルの名前（拡張子なし）から、題名を作る。
+///
+/// 約束：返すのは、必ず題名に使える文字（100文字まで、見えない文字なし）。使える文字が無ければ空
+pub fn title_from_file_name(stem: &str) -> String {
+    let shown: String = stem.chars().filter(|c| !c.is_control()).collect();
+    let cut: String = shown.trim().chars().take(MAX_TITLE_CHARS).collect();
+    cut.trim_end().to_owned()
+}
+
 /// 区切りの題名を整える。空でもよい（設計書 5.7）
 fn normalize_section_title(raw: &str) -> Result<String, DomainError> {
     let title = raw.trim();
@@ -380,14 +486,20 @@ fn normalize_memo(raw: &str) -> Result<String, DomainError> {
 }
 
 impl SessionDoc {
-    /// 録音中の、空の議事録を作る
+    /// 録音中の、空の議事録を作る。
+    ///
+    /// 約束：取り込んだファイルの名前から付けた題名は、「無題の録音」や日時と同じ文字でも、
+    /// 人が付けた題名と同じに扱う。名前に使える文字が無かった時だけ、自動の題名になる
     pub fn new(new: NewSession) -> Result<Self, DomainError> {
         LocalMinute::from_rfc3339(&new.created_at)?;
-        Ok(Self {
+        let is_named_by_file =
+            matches!(new.source, TrackSource::File { .. }) && !new.title.trim().is_empty();
+        let mut doc = Self {
             schema_version: SCHEMA_VERSION,
             id: new.id,
             rev: 0,
             title: normalize_title(&new.title)?,
+            title_is_from_file: false,
             course_id: new.course_id,
             state: SessionState::Recording,
             tracks: vec![AudioTrack {
@@ -425,7 +537,9 @@ impl SessionDoc {
             export: ExportState::not_yet(),
             created_at: new.created_at,
             unknown: UnknownFields::new(),
-        })
+        };
+        doc.title_is_from_file = is_named_by_file && doc.has_automatic_title();
+        Ok(doc)
     }
 
     // ---- 読む ----
@@ -453,9 +567,9 @@ impl SessionDoc {
         LocalMinute::from_rfc3339(&self.created_at)
             .map_or_else(|_| UNTITLED.to_owned(), LocalMinute::as_title)
     }
-    /// 題名が、人の付けた物ではなく、自動の物（「無題の録音」か日時の名前）のままか
+    /// 題名が、人やファイルの名前から付いた物ではなく、自動の物（「無題の録音」か日時の名前）のままか
     pub fn has_automatic_title(&self) -> bool {
-        self.title == UNTITLED || self.title == self.dated_title()
+        !self.title_is_from_file && (self.title == UNTITLED || self.title == self.dated_title())
     }
     /// 書き出すフォルダの名前に使う題名。フォルダ名は日時で始まるので、日時の名前なら繰り返さない
     pub fn title_for_folder(&self) -> &str {
@@ -835,14 +949,21 @@ impl SessionDoc {
         title: &str,
         course_id: Option<CourseId>,
     ) -> Result<EditEffect, DomainError> {
+        let is_cleared = title.trim().is_empty();
         let mut title = normalize_title(title)?;
-        if title == UNTITLED && !self.state.is_open_for_recording() {
+        // 授業だけを変える時は、今の題名がそのまま届く。ファイルの名前なら守り続ける
+        let is_from_file = self.title_is_from_file && !is_cleared && title == self.title;
+        if title == UNTITLED && !is_from_file && !self.state.is_open_for_recording() {
             title = self.dated_title();
         }
-        if title == self.title && course_id == self.course_id {
+        if title == self.title
+            && is_from_file == self.title_is_from_file
+            && course_id == self.course_id
+        {
             return Ok(EditEffect::Unchanged);
         }
         self.title = title;
+        self.title_is_from_file = is_from_file;
         self.course_id = course_id;
         self.bump();
         Ok(EditEffect::Changed)
@@ -1230,7 +1351,7 @@ impl SessionDoc {
             "停止",
         )?;
         self.close_recorded_span(recorded_samples)?;
-        if self.title == UNTITLED {
+        if self.title == UNTITLED && !self.title_is_from_file {
             self.title = self.dated_title();
         }
         self.state = SessionState::Finalizing;
@@ -1381,6 +1502,45 @@ mod tests {
         assert!(doc_titled(&"題".repeat(100)).is_ok());
         assert!(doc_titled(&"題".repeat(101)).is_err());
         assert!(doc_titled("一行目\n二行目").is_err());
+    }
+
+    /// ファイルの名前なら、自動の題名と同じ文字でも守る。録音した物の記録には、新しい項目を書かない
+    #[test]
+    fn a_title_from_a_file_is_not_automatic() {
+        let dated = doc_titled("").unwrap().dated_title();
+        let imported = |title: &str| {
+            let mut doc = SessionDoc::new(NewSession {
+                id: SessionId::new(id(1)).unwrap(),
+                track_id: TrackId::new(id(2)).unwrap(),
+                title: title.into(),
+                course_id: None,
+                created_at: NOW.into(),
+                source: TrackSource::File {
+                    file_name: "元.wav".into(),
+                },
+            })
+            .unwrap();
+            doc.begin_finalizing(0).unwrap();
+            doc
+        };
+        for title in [UNTITLED, dated.as_str(), "会議"] {
+            let doc = imported(title);
+            assert_eq!((doc.title(), doc.has_automatic_title()), (title, false));
+            assert_eq!(doc.title_is_from_file, title != "会議");
+        }
+        let blank = imported(" ");
+        assert_eq!(
+            (blank.title(), blank.has_automatic_title()),
+            (&*dated, true)
+        );
+
+        let recorded = doc_titled(UNTITLED).unwrap();
+        assert!(recorded.has_automatic_title());
+        let text = serde_json::to_string(&recorded).unwrap();
+        assert!(
+            text.contains(r#""source":{"type":"microphone","deviceName":"試験"},"totalSamples""#)
+        );
+        assert!(!text.contains("titleIsFromFile") && !text.contains("importedFileName"));
     }
 
     #[test]

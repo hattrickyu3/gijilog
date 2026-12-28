@@ -5,6 +5,7 @@ import { toAppError } from "../../domain/minutesDisplay";
 import { DOWNLOAD_NOTE } from "../../domain/outgoing";
 import type { ModelStatus } from "../../generated/ModelStatus";
 import type { ModelVariant } from "../../generated/ModelVariant";
+import { isPhone } from "../../infra/platform";
 import { minutes } from "../../infra/tauriBridge";
 import { InlineError } from "../shell/Notices";
 import { ChoiceBar } from "./ChoiceBar";
@@ -94,19 +95,21 @@ export function ModelStep({
                 <Download size={18} strokeWidth={1.9} aria-hidden />
                 {NAMES[selected.variant]}モデルを取得する（{megabytes(selected.bytes)}MB）
               </button>
-              <button
-                type="button"
-                className="btn"
-                disabled={isLocked || isImporting}
-                onClick={() => void importFile(selected.variant)}
-              >
-                {isImporting ? (
-                  <LoaderCircle className="spin" size={18} strokeWidth={1.9} aria-hidden />
-                ) : (
-                  <FileDown size={18} strokeWidth={1.9} aria-hidden />
-                )}
-                {isImporting ? "取り込んでいます…" : "手元のファイルを使う"}
-              </button>
+              {!isPhone && (
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={isLocked || isImporting}
+                  onClick={() => void importFile(selected.variant)}
+                >
+                  {isImporting ? (
+                    <LoaderCircle className="spin" size={18} strokeWidth={1.9} aria-hidden />
+                  ) : (
+                    <FileDown size={18} strokeWidth={1.9} aria-hidden />
+                  )}
+                  {isImporting ? "取り込んでいます…" : "手元のファイルを使う"}
+                </button>
+              )}
               <p className="help">{DOWNLOAD_NOTE}</p>
             </div>
           )}

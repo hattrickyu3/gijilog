@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { toAppError } from "../../domain/minutesDisplay";
+import { THIS_DEVICE } from "../../infra/platform";
 import type { Settings } from "../../generated/Settings";
 import type { TextModelStatus } from "../../generated/TextModelStatus";
 import { minutes } from "../../infra/tauriBridge";
@@ -34,7 +35,7 @@ export function HighlightStep({
   return (
     <SettingRow
       title="重要な発言に印を付ける"
-      about="録音を止めた後に、大事そうな発言を自動で選び、オレンジの印と太字で見せます。計算はこの PC の中だけで行います。選び方は外れることがあるので、行ごとに付けたり外したりできます。"
+      about={`録音を止めた後に、大事そうな発言を自動で選び、オレンジの印と太字で見せます。計算は${THIS_DEVICE}の中だけで行います。選び方は外れることがあるので、行ごとに付けたり外したりできます。`}
       below={
         <>
           {error && <InlineError message={error} />}

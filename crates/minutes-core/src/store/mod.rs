@@ -3,6 +3,7 @@
 pub mod ai_reads;
 pub mod atomic;
 pub mod audio;
+pub mod audio_file;
 pub mod courses;
 pub mod data_home;
 pub mod dictionary;

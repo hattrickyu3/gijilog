@@ -1,12 +1,15 @@
-//! `cpal`（Windows は WASAPI の共有モード）で、選んだマイクだけを開く。
+//! `cpal`（Windows は WASAPI の共有モード、Android は AAudio）で、選んだマイクだけを開く。
 
+#[cfg(not(target_os = "android"))]
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use cpal::{DeviceId, ErrorKind, InputCallbackInfo, SampleFormat, SizedSample, StreamInstant};
+#[cfg(not(target_os = "android"))]
+use cpal::DeviceId;
+use cpal::{ErrorKind, InputCallbackInfo, SampleFormat, SizedSample, StreamInstant};
 use minutes_core::recording::mic::{MicError, MicInfo, MicInput, MicPiece, Microphones};
 
 use crate::awake;
@@ -20,11 +23,35 @@ const OPEN_TIMEOUT: Duration = Duration::from_secs(5);
 /// これより長い途切れは PC が眠っていた間とみなし、埋めない（音の時間軸は録れた長さ）
 const LONGEST_OS_GAP: Duration = Duration::from_secs(10);
 
-/// この PC のマイク
+/// Android で使うただ1つのマイク。どのマイクの音かは、Android がつながっている物から決める。
+/// Android の付ける機器の番号は、つなぎ直しや再起動で変わるので、選ばせない（覚えておけない）
+#[cfg(target_os = "android")]
+const PHONE_MIC: &str = "phone";
+
+/// この PC かスマホのマイク
 #[derive(Debug, Default, Clone, Copy)]
 pub struct SystemMicrophones;
 
 impl Microphones for SystemMicrophones {
+    #[cfg(target_os = "android")]
+    fn list(&self) -> Result<Vec<MicInfo>, MicError> {
+        Ok(vec![MicInfo {
+            id: PHONE_MIC.to_owned(),
+            name: "スマホのマイク".to_owned(),
+            is_default: true,
+        }])
+    }
+
+    #[cfg(target_os = "android")]
+    fn open(&self, id: &str) -> Result<Box<dyn MicInput>, MicError> {
+        let device = Some(cpal::default_host())
+            .filter(|_| id == PHONE_MIC)
+            .and_then(|host| host.default_input_device())
+            .ok_or(MicError::NotFound)?;
+        Ok(Box::new(OpenMic::open(&device)?))
+    }
+
+    #[cfg(not(target_os = "android"))]
     fn list(&self) -> Result<Vec<MicInfo>, MicError> {
         let host = cpal::default_host();
         let default_id = host.default_input_device().and_then(|d| d.id().ok());
@@ -46,6 +73,7 @@ impl Microphones for SystemMicrophones {
 
     /// 番号で1台を選んで開く。「Windows の既定」という仮の機器は使わない
     /// （既定が替わった時に、録っている相手まで替わるのを防ぐ）
+    #[cfg(not(target_os = "android"))]
     fn open(&self, id: &str) -> Result<Box<dyn MicInput>, MicError> {
         let id = DeviceId::from_str(id).map_err(|_| MicError::NotFound)?;
         let device = cpal::default_host()

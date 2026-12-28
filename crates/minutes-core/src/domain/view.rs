@@ -23,6 +23,8 @@ pub enum ErrorCode {
     MicNotFound,
     MicDenied,
     MicFailed,
+    /// 録音は続いているが、ほかのアプリがマイクを使っていて、音が入らない（Android）
+    MicSilenced,
     AlreadyRecording,
     NotRecording,
     InvalidState,

@@ -1,6 +1,7 @@
 import license from "../../../../LICENSE?raw";
 import notice from "../../../../NOTICE?raw";
 import apache from "../../../../third-party-notices/Apache-2.0.txt?raw";
+import appAndroid from "../../../../third-party-notices/app-android.txt?raw";
 import appRust from "../../../../third-party-notices/app-rust.txt?raw";
 import appWeb from "../../../../third-party-notices/app-web.txt?raw";
 import model from "../../../../third-party-notices/model.txt?raw";
@@ -16,6 +17,7 @@ const TEXTS = [
   { name: "聞き取りエンジンの元の版に付いていた、部品の表記", text: rust },
   { name: "画面の部品", text: appWeb },
   { name: "Rust の部品", text: appRust },
+  { name: "Android 版だけの部品", text: appAndroid },
 ] as const;
 
 /** 同梱しているライセンス文書を、そのまま出す */

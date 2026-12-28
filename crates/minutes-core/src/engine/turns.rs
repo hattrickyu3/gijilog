@@ -108,8 +108,13 @@ pub(super) fn lower_priority() {
     unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) };
 }
 
-#[cfg(not(windows))]
-pub(super) fn lower_priority() {}
+#[cfg(unix)]
+pub(super) fn lower_priority() {
+    /// Android が「裏の仕事」に使う値（THREAD_PRIORITY_BACKGROUND）
+    const BACKGROUND: i32 = 10;
+    // 安全：今のスレッドの優先度を下げるだけ。失敗しても普通の優先度のまま動く
+    unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, BACKGROUND) };
+}
 
 #[cfg(test)]
 mod tests {

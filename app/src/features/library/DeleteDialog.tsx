@@ -4,6 +4,7 @@ import { CircleAlert, Trash2 } from "lucide-react";
 import { wouldLoseEverything } from "../../domain/library";
 import { toAppError } from "../../domain/minutesDisplay";
 import type { SessionSummary } from "../../generated/SessionSummary";
+import { isPhone } from "../../infra/platform";
 import { minutes } from "../../infra/tauriBridge";
 import { Dialog } from "../shell/Dialog";
 import { InlineError } from "../shell/Notices";
@@ -36,7 +37,7 @@ export function DeleteDialog({
 
   return (
     <Dialog title={`「${summary.title}」を消しますか`} onClose={onClose}>
-      {wouldLoseEverything(summary) ? (
+      {!isPhone && wouldLoseEverything(summary) ? (
         <p className="delete-warning">
           <CircleAlert className="text-error" size={18} strokeWidth={2} aria-hidden />
           <strong>
@@ -45,7 +46,9 @@ export function DeleteDialog({
         </p>
       ) : (
         <p>
-          アプリ内の記録を消します。保存先の議事録.md と音声.wav は残ります。元に戻せません。
+          {isPhone
+            ? "音声も文字も、アプリの中から全部消します。残したい時は、先に「端末に保存」か「共有」で取り出してください。元に戻せません。"
+            : "アプリ内の記録を消します。保存先の議事録.md と音声.wav は残ります。元に戻せません。"}
         </p>
       )}
       {error && <InlineError message={error} />}

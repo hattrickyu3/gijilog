@@ -1,5 +1,6 @@
 import { CircleAlert } from "lucide-react";
 
+import { isPhone } from "../../infra/platform";
 import type { ExportStatus } from "../../generated/ExportStatus";
 import type { OnConflict } from "../../generated/OnConflict";
 
@@ -32,14 +33,16 @@ export function ExportNotice({
       <div className="header-actions">
         {isConflict ? (
           <>
-            <button
-              type="button"
-              className="btn btn-small"
-              disabled={isBusy}
-              onClick={onOpenFolder}
-            >
-              フォルダを開いて見る
-            </button>
+            {!isPhone && (
+              <button
+                type="button"
+                className="btn btn-small"
+                disabled={isBusy}
+                onClick={onOpenFolder}
+              >
+                フォルダを開いて見る
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-small"
@@ -59,14 +62,16 @@ export function ExportNotice({
             >
               もう一度書き出す
             </button>
-            <button
-              type="button"
-              className="btn btn-small"
-              disabled={isBusy}
-              onClick={onPickSaveRoot}
-            >
-              保存先を選び直す
-            </button>
+            {!isPhone && (
+              <button
+                type="button"
+                className="btn btn-small"
+                disabled={isBusy}
+                onClick={onPickSaveRoot}
+              >
+                保存先を選び直す
+              </button>
+            )}
           </>
         )}
         <button

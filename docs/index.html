@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ぎじログ：録音しながら、PC の中で文字にする</title>
-<meta name="description" content="日本語の授業や会議を録音しながら、自分の PC の中で文字に起こす Windows 用アプリ。無料・オープンソース。">
+<title>ぎじログ：録音しながら、手元の機器の中で文字にする</title>
+<meta name="description" content="日本語の授業や会議を録音しながら、自分の PC やスマホの中で文字に起こすアプリ。録音してある音声ファイルも使えます。Windows 用と Android 用。無料・オープンソース。">
 <link rel="icon" type="image/png" href="page/icon.png">
 <link rel="stylesheet" href="page/style.css">
 </head>
@@ -21,6 +21,7 @@
     <a href="#screen">画面</a>
     <a href="#outside">外に出る物</a>
     <a href="#use">使い方</a>
+    <a href="#android">Android 版</a>
     <a href="#warning">警告と確かめ方</a>
     <a href="#weak">苦手なこと</a>
     <a href="#about">プライバシー・連絡先</a>
@@ -31,12 +32,12 @@
 <div class="top" id="top">
   <div class="wrap">
     <h1>ぎじログ</h1>
-    <p class="lead">日本語の授業や会議を録音しながら、自分の PC の中で文字に起こす、無料の Windows 用アプリです。</p>
+    <p class="lead">日本語の授業や会議を録音しながら、自分の PC やスマホの中で文字に起こす、無料のアプリです。もう録音してある音声ファイルも、議事録にできます。</p>
     <div class="get">
-      <a class="btn main" href="https://github.com/hattrickyu3/gijilog/releases/download/v0.9.0/Gijilog-v0.9.0-windows-x64.exe"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Windows 版をダウンロード（約43MB）</a>
-      <span class="btn soon"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>Android 版は準備中</span>
+      <a class="btn main" href="https://github.com/hattrickyu3/gijilog/releases/download/v0.10.0/Gijilog-v0.10.0-windows-x64.exe"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Windows 版をダウンロード（約45MB）</a>
+      <a class="btn sub" href="https://github.com/hattrickyu3/gijilog/releases/download/v0.10.0/Gijilog-v0.10.0-android-arm64.apk"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>Android 版をダウンロード（約60MB）</a>
     </div>
-    <p class="small">v0.9.0（試用版）。Windows 11（64ビット）用。開く時に Windows の警告が出ます。先に<a href="#warning">警告の理由と進み方</a>を読んでください。</p>
+    <p class="small">v0.10.0（試用版）。Windows 版は Windows 11（64ビット）用で、開く時に警告が出ます。先に<a href="#warning">警告の理由と進み方</a>を読んでください。Android 版は Android 8 以降（arm64）用で、<b>実機ではまだ通して確かめていません</b>。先に<a href="#android">入れ方と注意</a>を読んでください。</p>
   </div>
 </div>
 
@@ -71,11 +72,11 @@
     <table class="stack">
       <thead><tr><th>物</th><th>外に出るか</th><th>くわしく</th></tr></thead>
       <tbody>
-        <tr><th scope="row">録音した音声</th><td><span class="no">アプリは送りません</span></td><td>文字にする計算は、PC の中だけで行います。</td></tr>
-        <tr><th scope="row">議事録の文字</th><td><span class="yes">AI とつなぐと、出ることがあります</span></td><td>「AI とつなぐ」（MCP）をオンにすると、つないだ AI が読んだ議事録の文字は、その AI の会社へ渡ることがあります。題名・授業名・日時・見出し・要約も含みます。音声、自分のメモ、話者に付けた名前は渡しません。初めはオフです。</td></tr>
+        <tr><th scope="row">録音した音声</th><td><span class="no">アプリは送りません</span></td><td>取り込んだ音声ファイルも同じです。文字にする計算は、PC やスマホの中だけで行います。</td></tr>
+        <tr><th scope="row">議事録の文字</th><td><span class="yes">AI とつなぐと、出ることがあります</span></td><td>「AI とつなぐ」（MCP。Windows 版だけの機能）をオンにすると、つないだ AI が読んだ議事録の文字は、その AI の会社へ渡ることがあります。題名・授業名・日時・見出し・要約も含みます。音声、自分のメモ、話者に付けた名前は渡しません。初めはオフです。</td></tr>
         <tr><th scope="row">保存先に書き出した物</th><td><span class="yes">同期していると、出ます</span></td><td>保存先をほかのサービスと同期している時は、音声も、メモや話者の名前の入った議事録も、そのサービスを通じて外に出ることがあります。</td></tr>
         <tr><th scope="row">モデルの取得</th><td><span class="yes">通信します</span></td><td>設定で取得を押した時に、配布元（Hugging Face）から受け取ります。音声や文字は送りません。IP アドレスなど、通信に要る情報は伝わります。</td></tr>
-        <tr><th scope="row">画面の部品の通信</th><td><span class="yes">通信することがあります</span></td><td>画面に使う Windows の部品（Microsoft Edge WebView2）が、独自に Microsoft などと通信することがあります。中身は確かめられていません。</td></tr>
+        <tr><th scope="row">画面の部品の通信</th><td><span class="yes">通信することがあります</span></td><td>画面に使う部品（Windows は Microsoft Edge WebView2、Android は Android System WebView）が、独自に Microsoft や Google などと通信することがあります。中身は確かめられていません。</td></tr>
         <tr><th scope="row">使い方の記録、不具合の報告</th><td><span class="no">送りません</span></td><td>作者へ自動で送る仕組みはありません。</td></tr>
       </tbody>
     </table>
@@ -90,11 +91,18 @@
       <li><b>初めに1回だけ準備する</b><p>設定の画面で、文字にするためのモデル（約168MB）を取得し、使うマイクと保存先を選びます。</p></li>
       <li><b>録音する</b><p>左上の「←」で一覧に戻り、「録音を始める」を押します。終わったら「停止する」。保存先に「議事録.md」と「音声.wav」ができます。</p></li>
     </ol>
+    <h3 id="import">もう録音してあるファイルを使う（v0.10.0 から）</h3>
+    <p>一覧の上の「音声ファイルを取り込む」を押し、wav・mp3・m4a を1つ選びます。たとえば、ボイスレコーダーで録った「会議.m4a」を選ぶと、「会議」という名前の議事録ができます。その後は、録音した物と同じように、直す・聞き返す・話者を分ける・重要な発言だけを読むことができます。</p>
+    <ul>
+      <li>読むのも変えるのも、使っている PC やスマホの中だけで行います。マイクは要りません。</li>
+      <li>元のファイルは変わりません。取り込んだ後は、消しても動かしても大丈夫です。</li>
+      <li>一部の m4a（HE-AAC という形式）は読めません。その時は、別のアプリで wav か mp3 に変えてから選んでください。</li>
+    </ul>
     <h3>必要な容量</h3>
     <table class="stack">
       <thead><tr><th>物</th><th>大きさ</th><th>要るか</th></tr></thead>
       <tbody>
-        <tr><th scope="row">アプリ</th><td>約43MB</td><td>必ず</td></tr>
+        <tr><th scope="row">アプリ</th><td>Windows 版 約45MB、Android 版 約60MB</td><td>必ず</td></tr>
         <tr><th scope="row">文字にするモデル（標準）</th><td>約168MB</td><td>必ず。もう少し正確な「高精度」（約323MB）も選べます</td></tr>
         <tr><th scope="row">声を聞き分けるモデル</th><td>約51MB</td><td>話者を分けたい時だけ</td></tr>
         <tr><th scope="row">文を読むモデル</th><td>約126MB</td><td>重要な発言の印と、話の中身での区切りを使う時だけ</td></tr>
@@ -104,22 +112,60 @@
   </div>
 </section>
 
+<section id="android">
+  <div class="wrap">
+    <h2>Android 版の入れ方と注意</h2>
+    <div class="box">
+      <p><b>スマホの実機では、まだ通して確かめていません。</b>確かめたのは、PC の中で動く仮のスマホだけです。大事な録音に使う前に、短い録音で試してください。</p>
+    </div>
+    <div class="phones">
+      <figure>
+        <img src="page/phone-list.webp" width="824" height="1720" loading="lazy" alt="Android 版の、録音の一覧の画面。上に「録音を始める」と「音声ファイルを取り込む」がある">
+        <figcaption>録音の一覧。録音も、ファイルの取り込みも、ここから始めます。</figcaption>
+      </figure>
+      <figure>
+        <img src="page/phone-live.webp" width="824" height="1720" loading="lazy" alt="Android 版の、録音中の画面。経過時間と停止のボタンの下に、話者ごとの文字が並ぶ">
+        <figcaption>録音中。画面を消しても続きます。</figcaption>
+      </figure>
+      <figure>
+        <img src="page/phone-detail.webp" width="824" height="1720" loading="lazy" alt="Android 版の、録り終えた議事録の画面。見出しと、重要な発言の太字が見える">
+        <figcaption>録り終えた議事録。本文・話題・メモを切り替えて読みます。</figcaption>
+      </figure>
+    </div>
+    <p class="small" style="margin-top:14px">写真の議事録は、このページのために書いた作り物です。</p>
+    <ol class="steps four">
+      <li><b>スマホのブラウザで、APK をダウンロードする</b><p>上の「Android 版をダウンロード」を押します。「有害なファイルの可能性」のように出るのは、Google Play を通さずに配っているためです。<a href="https://github.com/hattrickyu3/gijilog/releases">GitHub の Releases</a> から取った物かを確かめて、続けるかを決めてください。</p></li>
+      <li><b>開いて、入れる</b><p>「この提供元のアプリを許可」を求められたら、使ったブラウザ（またはファイルのアプリ）だけを許可します。入れ終えたら、許可は元に戻して大丈夫です。</p></li>
+      <li><b>初めに1回だけ準備する</b><p>設定の画面で、文字にするためのモデル（約168MB）を取得し、マイクを許可します。Wi-Fi でつないでいる時に取ってください。</p></li>
+      <li><b>録音する</b><p>「録音を始める」を押します。画面を消しても、ほかのアプリを開いても続きます。録音中は、知らせの欄に「録音しています」と出ます。</p></li>
+    </ol>
+    <ul>
+      <li><b>アプリを消すと、中の議事録と音声も全部消えます。</b>残したい物は、先に議事録の画面の「端末に保存」か「共有」で取り出してください。</li>
+      <li>通話やほかのアプリがマイクを使っている間は、音が入りません。</li>
+      <li>「AI とつなぐ」は、Windows 版だけの機能です。</li>
+      <li>スマホの保護機能（Google Play プロテクトなど）は切らないでください。止められた時は、使うのを見送ってください。</li>
+    </ul>
+    <h3>ファイルの指紋（SHA-256）</h3>
+    <p>PC で確かめる時は、<a href="#hash">下の手順</a>と同じです。Android 版の値はこれです。<code class="hash" id="sha256-android">45d07524353fee1f79b66c585e3e42d5ef0ea03960d43248b6d8f84ad91d7e2c</code></p>
+  </div>
+</section>
+
 <section id="warning">
   <div class="wrap">
-    <h2>警告が出る理由と、確かめ方</h2>
+    <h2>Windows で警告が出る理由と、確かめ方</h2>
     <div class="box">
       <p><b>初めて開く時に「Windows によって PC が保護されました」と出ます。</b></p>
       <p>このアプリには、作者を証明する有料の署名が付いていません。配り始めたばかりで、使った人も少ないため、Windows は安全かどうかを判断できず、警告を出します。</p>
     </div>
     <h3>1. 配布元を確かめる</h3>
     <p>本物を置いているのは、<a href="https://github.com/hattrickyu3/gijilog/releases">GitHub の Releases</a> の1か所だけです。ほかの場所で配られている物は開かないでください。</p>
-    <h3>2. ファイルの指紋（SHA-256）を確かめる</h3>
+    <h3 id="hash">2. ファイルの指紋（SHA-256）を確かめる</h3>
     <p>指紋は、中身が1文字でも違うと別の値になる番号です。同じなら、作者が置いた物から変わっていません。</p>
     <ol>
       <li>エクスプローラーで、ダウンロードしたフォルダを開く。</li>
       <li>上のアドレスの欄に <code>powershell</code> と入れて Enter を押す。</li>
-      <li>次の1行を貼り付けて Enter を押す。<code class="hash">(Get-FileHash .\Gijilog-v0.9.0-windows-x64.exe).Hash</code></li>
-      <li>出てきた値が、下と同じか見る。大文字と小文字の違いは気にしなくて大丈夫です。<code class="hash" id="sha256">4372ee7da9b7ae672ed04adbd7f5dd50834e480272a0161f800aa90e8be85f55</code></li>
+      <li>次の1行を貼り付けて Enter を押す。<code class="hash">(Get-FileHash .\Gijilog-v0.10.0-windows-x64.exe).Hash</code></li>
+      <li>出てきた値が、下と同じか見る。大文字と小文字の違いは気にしなくて大丈夫です。<code class="hash" id="sha256">553ec9b37545da92b0112e1f74a86d6ac158551f71de1eee4eef79d261e31115</code></li>
     </ol>
     <p>違っていたら、開かずに消してください。</p>
     <h3>3. 開く</h3>
@@ -142,7 +188,7 @@
       <li><b>話者の番号。</b>声の似かたで自動で分けるので、違う人が混ざることも、1人が2つに分かれることもあります。短い発言は「話者不明」になります。</li>
       <li><b>重要な発言と、話題の区切り。</b>自動で選んだ目安です。大事な所が抜けることもあります。</li>
       <li><b>日本語だけ。</b>ほかの言葉は試していません。</li>
-      <li><b>動きを確かめた PC は1台だけ</b>（Windows 11、Intel Core i7-10700F）です。遅い PC では、文字が遅れて出ることがあります。</li>
+      <li><b>動きを確かめた PC は1台だけ</b>（Windows 11、Intel Core i7-10700F）です。遅い PC では、文字が遅れて出ることがあります。Android 版は、実機ではまだ通して確かめていません。</li>
     </ul>
     <p>大事な内容は、音声を聞いて確かめてください。くわしくは、<a href="https://github.com/hattrickyu3/gijilog/blob/main/KNOWN-ISSUES.md">分かっている不具合と、まだ確かめていないこと</a>、<a href="https://github.com/hattrickyu3/gijilog/blob/main/docs/MEASUREMENTS.md">測定結果</a>にあります。</p>
     <div class="box"><p><b>録音する前に、先生や参加者の了解を取ってください。</b>AI とつないで使う時は、文字が AI の会社へ渡ることも伝えてください。</p></div>
@@ -157,7 +203,8 @@
       <p>基本的に、音声や文字は外に出ません。ただし、MCP など外部のものを利用した際には、その限りではありません。</p>
       <p>「AI とつなぐ」（MCP）をオンにすると、つないだ AI が読んだ議事録の文字は、その AI の会社へ渡ることがあります。渡った後の扱いは、その会社の決まりによります。初めはオフです。保存先をほかのサービスと同期している時も、そのサービスを通じて外に出ることがあります。</p>
       <p>設定の画面でモデルを取得する時は、配布元（Hugging Face）と通信します。受け取るだけで、音声や文字は送りません。IP アドレスなど、通信に要る情報は配布元に伝わります。</p>
-      <p>画面の表示には、Windows の部品（Microsoft Edge WebView2）を使っています。この部品は、独自に Microsoft などと通信することがあります。</p>
+      <p>画面の表示には、Windows の部品（Microsoft Edge WebView2）を使っています。この部品は、独自に Microsoft などと通信することがあります。Android 版では、Android の部品（Android System WebView）を使っています。この部品も、独自に Google などと通信することがあります。</p>
+      <p>Android 版に「AI とつなぐ」はありません。議事録と音声がアプリの外に出るのは、「共有」か「端末に保存」を押して、自分で相手や場所を選んだ時だけです。</p>
       <p>作者へ、使い方の記録や不具合の報告を自動で送る仕組みはありません。</p>
     </div>
     <p class="small" style="margin-top:8px">アプリの「このアプリについて」と同じ文です（<a href="https://github.com/hattrickyu3/gijilog/blob/main/PRIVACY.md">元のファイル</a>）。</p>

@@ -36,6 +36,26 @@ export function lateness(segments: readonly SegmentView[]): Lateness {
   };
 }
 
+/**
+ * 全部の行のうち、文字になった割合（0〜99）。行の長さで数える。
+ *
+ * 約束：待っている行が無ければ null。残っている間は、100 とは言わない
+ */
+export function recognizedPercent(segments: readonly SegmentView[]): number | null {
+  const waiting = lateness(segments).ms;
+  if (waiting === 0) {
+    return null;
+  }
+  const all = segments.reduce((sum, s) => sum + s.endMs - s.startMs, 0);
+  return Math.floor(((all - waiting) / all) * 100);
+}
+
+/** 残りの長さを「約40秒分」「約12分ぶん」の形にする。2分からは分で書く。約束：0とは書かない */
+export function formatRest(ms: number): string {
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  return seconds < 120 ? `約${seconds}秒分` : `約${Math.round(seconds / 60)}分ぶん`;
+}
+
 /** 辞書の言葉で聞き取りが変わった行の、もとの聞き取り。自分で直した行には出さない */
 export function originalHearing(line: SegmentView): string | null {
   return line.locked ? null : line.plainText;

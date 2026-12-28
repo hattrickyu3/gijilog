@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, Copy, Minus, Square, X } from "lucide-react";
 
 import icon from "../../assets/app-icon.png";
+import { isPhone } from "../../infra/platform";
 import {
   closeWindow,
   isTauriRuntime,
@@ -51,8 +52,10 @@ export function BackButton({ onBack }: { readonly onBack: () => void }) {
   );
 }
 
-/** 最小化・最大化・閉じる。Windows の窓と同じく、Tab では止まらない（Alt+F4 などで動かせる） */
-export function WindowButtons() {
+/** 最小化・最大化・閉じる。スマホには窓が無いので、何も出さない。Windows の窓と同じく、Tab では止まらない（Alt+F4 などで動かせる） */
+export const WindowButtons = isPhone ? () => null : CaptionButtons;
+
+function CaptionButtons() {
   const [isMaximized, setIsMaximized] = useState(false);
   useEffect(() => (isTauriRuntime() ? watchMaximized(setIsMaximized) : undefined), []);
   const sizeLabel = isMaximized ? "元の大きさに戻す" : "最大化";

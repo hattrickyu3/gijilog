@@ -1,16 +1,17 @@
-"""配布用 exe に入る外の部品の、ライセンス表記の一覧を作る。
+"""配布用の exe と APK に入る外の部品の、ライセンス表記の一覧を作る。
 
 使い方：
     python scripts/make_notices.py            一覧を作り直す
     python scripts/make_notices.py --check    今の一覧が最新かを見るだけ（古ければ終了コード 1）
 
-作るもの：third-party-notices/app-rust.txt（Rust の部品）と app-web.txt（画面の部品）。
+作るもの：third-party-notices/app-rust.txt（Rust の部品）・app-web.txt（画面の部品）・
+app-android.txt（Android 版にだけ入る、Rust と Java・Kotlin の部品）。
 部品を足した時・版を上げた時に作り直す。
 
 約束：
-  - 部品の名前と版は、固定した版の表（Cargo.lock・package-lock.json）からだけ決める
+  - 部品の名前と版は、固定した版の表（Cargo.lock・package-lock.json・gradle.lockfile）からだけ決める
   - ライセンスの全文が見つからない部品があれば、一覧を作らずに止まる
-  - 書き込むのは上の2つのファイルだけ。通信はしない
+  - 書き込むのは上の3つのファイルだけ。通信はしない
 """
 
 from __future__ import annotations
@@ -28,6 +29,9 @@ SHELL = ROOT / "app" / "src-tauri"
 WEB = ROOT / "app"
 NOTICES = ROOT / "third-party-notices"
 TARGET = "x86_64-pc-windows-msvc"
+PHONE_TARGET = "aarch64-linux-android"
+PHONE_LOCK = SHELL / "gen" / "android" / "app" / "gradle.lockfile"
+PHONE_CLASSPATH = "universalReleaseRuntimeClasspath"
 
 LICENSE_NAME = re.compile(r"(licen[cs]e|copying|notice|copyright|unlicense)", re.IGNORECASE)
 # これより短い文は「別のファイルを見よ」という案内とみなし、全文とは数えない
@@ -39,6 +43,12 @@ UPSTREAM = {
     "alloc-stdlib": ["alloc-stdlib.txt"],
     "dasp_sample": ["dasp_sample.txt"],
     "earshot": ["earshot.txt"],
+    "jni": ["jni.txt"],
+    "jni-macros": ["jni.txt"],
+    "jni-sys-macros": ["jni-sys.txt"],
+    "ndk": ["ndk.txt"],
+    "ndk-context": ["ndk.txt"],
+    "ndk-sys": ["ndk.txt"],
     "nom-language": ["nom-language.txt"],
     "selectors": ["mpl-2.0.txt"],
     "tauri-plugin": ["tauri-plugin.txt"],
@@ -61,6 +71,24 @@ MPL-2.0 の部品は変更していません。元のコードは、それぞれ
 WEB_TITLE = """ぎじログが使う画面の部品
 
 配布用の exe の画面に入る、外の部品の全部です。"""
+
+
+PHONE_TITLE = """ぎじログの Android 版にだけ入る部品
+
+配布用の APK（arm64）を組み立てる時に使う外の部品のうち、Windows 版には入らない物です。
+両方に入る物は、「Rust の部品」（app-rust.txt）と「画面の部品」（app-web.txt）にあります。
+Java・Kotlin の部品は、どれも変更していません。"""
+
+# Java・Kotlin の部品の、名前の始まりと配布元。どれも、配布元の案内（POM）で Apache-2.0 と確かめた
+APACHE_GROUPS = {
+    "androidx.": "https://maven.google.com/web/index.html#",
+    "com.google.android.material": "https://maven.google.com/web/index.html#",
+    "com.fasterxml.jackson": "https://central.sonatype.com/artifact/",
+    "com.google.errorprone": "https://central.sonatype.com/artifact/",
+    "com.google.guava": "https://central.sonatype.com/artifact/",
+    "org.jetbrains": "https://central.sonatype.com/artifact/",
+    "org.jspecify": "https://central.sonatype.com/artifact/",
+}
 
 
 class MissingLicense(ValueError):
@@ -142,10 +170,39 @@ def rust_components() -> list[Component]:
     return list({(part.name, part.version): part for part in parts}.values())
 
 
-def crate_components(folder: pathlib.Path, *package: str) -> list[Component]:
-    tree = cargo(folder, "tree", *package, "--target", TARGET, "-e", "normal,build", "--prefix", "none", "-f", "{p}")
+def phone_components(in_windows: list[Component]) -> list[Component]:
+    """Android 版の部品から、Windows 版の一覧にある物を除いた残り"""
+    listed = {(part.name, part.version) for part in in_windows}
+    crates = [part for part in crate_components(SHELL, target=PHONE_TARGET) if (part.name, part.version) not in listed]
+    return crates + java_components(PHONE_LOCK.read_text(encoding="utf-8"))
+
+
+def java_components(lockfile: str) -> list[Component]:
+    """固定した版の表から、配る APK に入る Java・Kotlin の部品を読む。知らない配布元があれば止まる"""
+    apache = (NOTICES / "Apache-2.0.txt").read_text(encoding="utf-8")
+    found = []
+    for line in lockfile.splitlines():
+        place, _, used_in = line.partition("=")
+        if line.startswith("#") or PHONE_CLASSPATH not in used_in.split(",") or place == "empty":
+            continue
+        group, name, version = place.split(":")
+        store = next((store for start, store in APACHE_GROUPS.items() if group.startswith(start)), None)
+        if store is None:
+            raise MissingLicense(f"{place} の配布元を知りません。ライセンスを確かめて APACHE_GROUPS に足してください")
+        texts, license_name = [apache], "Apache-2.0"
+        if group.startswith("com.fasterxml.jackson"):
+            # 中に、数字を読む部品（MIT・BSD-2-Clause）が入っている
+            texts.append((NOTICES / "upstream" / "jackson.txt").read_text(encoding="utf-8"))
+            license_name = "Apache-2.0 AND MIT AND BSD-2-Clause"
+        page = f"{group}:{name}:{version}" if "google.com" in store else f"{group}/{name}/{version}"
+        found.append(Component(f"{group}:{name}", version, license_name, store + page, tuple(texts)))
+    return found
+
+
+def crate_components(folder: pathlib.Path, *package: str, target: str = TARGET) -> list[Component]:
+    tree = cargo(folder, "tree", *package, "--target", target, "-e", "normal,build", "--prefix", "none", "-f", "{p}")
     used = {tuple(line.split()[:2]) for line in tree.splitlines() if line}
-    metadata = cargo(folder, "metadata", "--format-version", "1", "--filter-platform", TARGET)
+    metadata = cargo(folder, "metadata", "--format-version", "1", "--filter-platform", target)
     packages = json.loads(metadata)["packages"]
     found = []
     for package in packages:
@@ -189,9 +246,11 @@ def main() -> int:
     if sys.argv[1:] and not only_check:
         print(__doc__, file=sys.stderr)
         return 2
+    rust = rust_components()
     lists = {
-        "app-rust.txt": render(RUST_TITLE, rust_components()),
+        "app-rust.txt": render(RUST_TITLE, rust),
         "app-web.txt": render(WEB_TITLE, web_components()),
+        "app-android.txt": render(PHONE_TITLE, phone_components(rust)),
     }
     old = []
     for name, text in lists.items():

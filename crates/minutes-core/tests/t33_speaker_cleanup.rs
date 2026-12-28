@@ -191,10 +191,10 @@ fn a_broken_part_does_not_stop_the_recording() {
     let models = studio.temp.path().join("app-data").join("models");
     fs::write(models.join("broken-speaker"), "").unwrap();
     let id = record(&mut studio, &two_people());
+    // 話者係は優先度が低い。PC が忙しいと、録音の仕上げより後に休む
+    let view = studio.wait_speakers(&id, SpeakerProgress::Paused);
     studio.seen.extend(studio.events.try_iter());
     assert_eq!(studio.alert_count(SPEAKERS_UNAVAILABLE_CODE), 1);
-    let view = studio.service.session_view(&id).unwrap();
-    assert_eq!(view.speaker_progress, SpeakerProgress::Paused);
     assert_eq!(view.segments[9].text.as_deref(), Some("音量5000"));
     // 直ったら、頼めば続きができる
     fs::remove_file(models.join("broken-speaker")).unwrap();

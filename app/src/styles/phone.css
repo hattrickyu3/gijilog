@@ -1,0 +1,573 @@
+/* ---- スマホ（Android）だけの見た目。html に phone の印がある時だけ効く ---- */
+
+.phone {
+  /* 指で押せる大きさ */
+  --touch: 44px;
+}
+
+.phone body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+/* 入力欄に触れた時に、画面が勝手に拡大されない大きさ */
+.phone :is(input, select, textarea) {
+  font-size: 16px;
+}
+
+/* 押したままの色が残らないようにする */
+.phone :is(.btn, .btn-icon, .row, .tbtn):hover:not(:active, .btn-main, .btn-stop, [aria-expanded="true"]) {
+  background-color: transparent;
+}
+
+.phone .btn {
+  height: 42px;
+}
+
+.phone .btn-square,
+.phone .btn-icon {
+  width: 42px;
+  height: 42px;
+}
+
+.phone .btn-small {
+  height: 38px;
+}
+
+/* ---- 上の帯 ---- */
+
+.phone .tbar {
+  height: 52px;
+  padding-right: 10px;
+}
+
+.phone .tbtn {
+  width: 50px;
+}
+
+.phone .tbar-icon {
+  padding: 0 10px 0 2px;
+}
+
+.phone .tbar-search {
+  position: static;
+  flex: 1;
+  width: auto;
+  height: 38px;
+  margin: auto 0;
+  transform: none;
+}
+
+.phone .tbar-drag:not(:last-child) {
+  display: none;
+}
+
+.phone .tbar:has(.tbar-search) .tbar-drag,
+.phone .dialog-tbar {
+  display: none;
+}
+
+.phone .menu-items {
+  max-width: calc(100vw - 20px);
+  max-height: 70vh;
+}
+
+.phone .menu-items button {
+  height: 46px;
+  font-size: 15px;
+}
+
+.phone .menu-items .menu-group {
+  margin-top: 11px;
+}
+
+.phone .menu-items button[aria-current]::before {
+  top: 12px;
+  bottom: 12px;
+}
+
+.phone .stat {
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  height: auto;
+  min-height: 30px;
+  padding: 4px 14px;
+}
+
+.phone .stat > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phone .recording-strip {
+  padding: 6px 14px;
+}
+
+/* ---- 録音の一覧 ---- */
+
+.phone .top {
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.phone .top .rec {
+  flex: 1 1 100%;
+  height: 56px;
+}
+
+.phone .top > .btn {
+  flex: 1 1 100%;
+  height: var(--touch);
+}
+
+.phone .top h1 {
+  flex: 1 1 100%;
+  margin-top: 4px;
+  font-size: 22px;
+}
+
+.phone .top-live {
+  flex: 1 1 100%;
+  justify-content: space-between;
+}
+
+.phone .rec-missing,
+.phone .importing {
+  flex: 1 1 100%;
+}
+
+.phone .importing progress {
+  flex: 1 1 100%;
+}
+
+.phone .importing-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.phone .cols {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.phone .pv,
+.phone .list-head {
+  display: none;
+}
+
+.phone .row-grid {
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+  column-gap: 10px;
+  padding: 0 14px;
+}
+
+.phone .row {
+  height: 68px;
+}
+
+.phone .row[aria-pressed="true"] {
+  background: none;
+}
+
+.phone .row::before {
+  display: none;
+}
+
+.phone .row:active {
+  background: var(--hover);
+}
+
+.phone .row-title {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.phone .row-title b {
+  max-width: 100%;
+}
+
+/* ---- 録音と詳細 ---- */
+
+.phone .head {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-height: 0;
+  padding: 8px 14px 10px;
+}
+
+.phone .head-title {
+  flex: 1 1 100%;
+}
+
+.phone .name {
+  font-size: 20px;
+}
+
+.phone .meta {
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  height: auto;
+  min-height: 26px;
+  margin-top: 2px;
+}
+
+.phone .mic {
+  flex: 1 1 60%;
+  height: 40px;
+}
+
+.phone .mic select {
+  max-width: none;
+}
+
+.phone .live {
+  flex: 1;
+}
+
+.phone .live time {
+  font-size: 28px;
+}
+
+.phone .acts {
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+/* 録り終えた後は、2つのボタンとメニューが1段に収まる */
+.phone .head:not(:has(.live)) .acts {
+  flex: 1 1 100%;
+}
+
+.phone .head:not(:has(.live)) .acts > .btn {
+  flex: 1;
+  padding: 0 8px;
+}
+
+.phone-tabs {
+  display: none;
+}
+
+.phone .phone-tabs {
+  display: flex;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.phone-tabs button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: var(--touch);
+  font-weight: 500;
+  transition: background-color 0.12s ease;
+}
+
+.phone-tabs button[aria-selected="true"] {
+  background: #fff;
+  box-shadow: inset 0 -3px var(--coral);
+  font-weight: 700;
+}
+
+/* 3つを同じ場所に重ね、選んだ物だけを見せる。display で消すと、読んでいた位置を失う */
+.phone .body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.phone .body > * {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.phone .body[data-pane="text"] > .lines-frame,
+.phone .body[data-pane="topics"] > .spine,
+.phone .body[data-pane="memo"] > .memo {
+  visibility: visible;
+}
+
+.phone .lines {
+  padding: 0 14px 60px 20px;
+}
+
+.phone .line,
+.phone .section-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.phone .line {
+  padding: 7px 0;
+}
+
+.phone .line-side {
+  gap: 2px 10px;
+  padding: 0;
+  font-size: 14px;
+}
+
+.phone .line-side .speaker {
+  margin: 0;
+}
+
+.phone .line-time {
+  min-height: 28px;
+  padding: 3px 8px 3px 0;
+  font-size: 14px;
+}
+
+.phone .line-play {
+  gap: 5px;
+}
+
+.phone .line-play svg {
+  position: static;
+  opacity: 1;
+}
+
+.phone .line-heard {
+  width: 32px;
+  height: 32px;
+}
+
+.phone .line-text,
+.phone .line-pending p {
+  line-height: 1.75;
+}
+
+/* 行の道具は、触れた行と、聞いている行にだけ出す。文字に重ねず、行の下に置く */
+.phone .line-tools,
+.phone .section-row .line-tools {
+  position: static;
+  display: none;
+  justify-self: end;
+  margin-top: 4px;
+  box-shadow: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.phone :is(.line, .section-row):is(:focus-within, [aria-current]) > .line-tools {
+  display: flex;
+}
+
+.phone .line-editing > .line-tools {
+  display: none;
+}
+
+.phone .line-hint {
+  flex-wrap: wrap;
+}
+
+.phone .section-row > time {
+  padding: 0;
+}
+
+.phone .section-row h2 {
+  font-size: 19px;
+}
+
+.phone .spine {
+  padding: 14px;
+  border: 0;
+}
+
+.phone .pil button {
+  min-height: 56px;
+}
+
+/* 「1000px より狭い時は隠す」決まりを、話題のタブでは戻す */
+.phone .spine h2,
+.phone .pil-text,
+.phone .ticks,
+.phone .born span,
+.phone .born p {
+  display: block;
+}
+
+.phone .memo {
+  border: 0;
+}
+
+.phone .memo-remove {
+  opacity: 1;
+}
+
+.phone .memo li {
+  padding-right: 48px;
+}
+
+.phone .player {
+  flex-wrap: wrap;
+  padding: 6px 14px;
+}
+
+.phone .player-position {
+  flex: 1 1 100%;
+  order: -1;
+  height: 28px;
+}
+
+.phone .player-time {
+  flex: 1;
+}
+
+/* 音量は、スマホの横のボタンで変える */
+.phone .player-volume {
+  display: none;
+}
+
+/* 文と「閉じる」を1段目に、ほかのボタンを2段目に置く */
+.phone .undo > span {
+  flex: 1 1 calc(100% - 100px);
+}
+
+.phone .undo > .btn {
+  order: 1;
+}
+
+/* ---- 設定 ---- */
+
+.phone .settings {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.phone .side {
+  flex-direction: row;
+  gap: 2px;
+  padding: 6px 8px;
+  overflow: auto hidden;
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.phone .side h1,
+.phone .side p {
+  display: none;
+}
+
+.phone .side button {
+  height: var(--touch);
+  white-space: nowrap;
+}
+
+.phone .side button::before {
+  top: auto;
+  right: 10px;
+  bottom: 0;
+  left: 10px;
+  width: auto;
+  height: 3px;
+  transform: scaleX(0);
+}
+
+.phone .side button[aria-current="true"]::before {
+  transform: none;
+}
+
+.phone .chapters {
+  padding: 0 14px;
+}
+
+.phone .setup {
+  margin: 0 -14px;
+}
+
+.phone .setting-main {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* 切り替えだけの項目は、題名の右に置いたままにする */
+.phone .setting-main:has(.setting-control > .switch) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.phone .setting-control {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+
+.phone .choice-bar span {
+  height: 42px;
+  line-height: 42px;
+}
+
+.phone .select {
+  height: var(--touch);
+}
+
+.phone .words-shown {
+  justify-content: flex-start;
+}
+
+.phone .words-shown button {
+  min-height: 38px;
+}
+
+.phone .step-actions .btn {
+  flex: 1 1 100%;
+}
+
+/* ---- 辞書と窓 ---- */
+
+.phone .page {
+  padding: 0 14px 20px;
+}
+
+.phone .page-header {
+  flex-wrap: wrap;
+  padding: 12px 0;
+}
+
+.phone .library thead {
+  display: none;
+}
+
+.phone .library tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.phone .library td {
+  grid-column: 1 / -1;
+  padding: 0;
+  border: 0;
+}
+
+.phone .library td.word-surface {
+  grid-column: 1;
+}
+
+.phone .library td:has(.switch) {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.phone .library td[data-label]::before {
+  margin-right: 8px;
+  color: var(--ink2);
+  font-size: 13px;
+  content: attr(data-label);
+}
+
+.phone .dialog {
+  max-height: calc(100% - 32px);
+  padding: 18px;
+}
+
+.phone .field-row {
+  flex-wrap: wrap;
+}
+
+.phone .dialog-actions .btn {
+  flex: 1 1 auto;
+}

@@ -7,6 +7,7 @@ import {
   formatBytes,
   listState,
   missingForRecording,
+  canImport,
   searchSessions,
   updateList,
   wouldLoseEverything,
@@ -91,6 +92,14 @@ describe("録音に足りないもの", () => {
     expect(missingForRecording(gone, mics)).toEqual(["マイク"]);
     const none = { settings: settings(null), models: [model("ready", false), model("absent", true)] };
     expect(missingForRecording(none, mics)).toEqual(["モデル", "保存先"]);
+  });
+
+  it("音声ファイルの取り込みは、モデルと保存先があればよい", () => {
+    const ready = { settings: settings("C:\\議事録"), models: [model("ready", true)] };
+    expect(canImport(ready)).toBe(true);
+    expect(canImport({ ...ready, settings: settings("C:\\議事録", "抜いたマイク") })).toBe(true);
+    expect(canImport({ ...ready, settings: settings(null) })).toBe(false);
+    expect(canImport({ ...ready, models: [model("absent", true)] })).toBe(false);
   });
 });
 

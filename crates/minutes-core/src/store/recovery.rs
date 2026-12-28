@@ -12,7 +12,7 @@ use crate::domain::time::SampleRange;
 use crate::domain::{DomainError, SegmentId, SessionId, TrackId};
 use crate::ports::{Clock, IdSource};
 use crate::speech::detector::{SpeechDetector, FRAME_SAMPLES};
-use crate::speech::segmenter::{Segmenter, SegmenterConfig};
+use crate::speech::segmenter::{Cut, Segmenter, SegmenterConfig};
 
 pub const RECOVERED_TITLE: &str = "復旧した録音";
 
@@ -109,29 +109,29 @@ fn restore_from_working_audio(
     }
     let mut audio = AudioReader::open_pcm(&path)?;
     doc.align_to_audio_for_recovery(audio.total_samples());
-    for range in segment_rest(doc, &mut audio, tools)? {
+    let last_end = doc.segments().last().map_or(0, |s| s.range().end());
+    let start = doc.track().segmented_until().max(last_end);
+    for cut in cut_audio(&mut audio, start, tools.detector, tools.segmenter.clone())? {
         let id = SegmentId::new(tools.ids.next_id()).map_err(|e| internal(folder, e))?;
-        doc.append_segment(id, range, CutReason::Recovery)
+        doc.append_segment(id, cut.range, CutReason::Recovery)
             .map_err(|e| internal(folder, e))?;
     }
     Ok(())
 }
 
-/// 区切り終えていない所から最後までを、録音中と同じ規則で区切る
-fn segment_rest(
-    doc: &SessionDoc,
+/// 音声ファイルの `start` から最後までを、録音中と同じ規則で区切る
+pub fn cut_audio(
     audio: &mut AudioReader,
-    tools: &mut RecoveryTools<'_>,
-) -> Result<Vec<SampleRange>, StoreError> {
-    let last_end = doc.segments().last().map_or(0, |s| s.range().end());
-    let start = doc.track().segmented_until().max(last_end);
-    let mut segmenter =
-        Segmenter::new(tools.segmenter.clone(), start).map_err(|e| StoreError::Invalid {
-            path: PathBuf::new(),
-            why: e.to_string(),
-        })?;
-    tools.detector.reset();
-    let mut ranges = Vec::new();
+    start: u64,
+    detector: &mut dyn SpeechDetector,
+    config: SegmenterConfig,
+) -> Result<Vec<Cut>, StoreError> {
+    let mut segmenter = Segmenter::new(config, start).map_err(|e| StoreError::Invalid {
+        path: PathBuf::new(),
+        why: e.to_string(),
+    })?;
+    detector.reset();
+    let mut cuts = Vec::new();
     let mut position = start;
     while position < audio.total_samples() {
         let end = (position + FRAME_SAMPLES as u64).min(audio.total_samples());
@@ -141,12 +141,12 @@ fn segment_rest(
         let frame = audio.read_range(range)?;
         let mut padded = frame.clone();
         padded.resize(FRAME_SAMPLES, 0);
-        let score = tools.detector.score(&padded);
-        ranges.extend(segmenter.push(&frame, score).map(|cut| cut.range));
+        let score = detector.score(&padded);
+        cuts.extend(segmenter.push(&frame, score));
         position = end;
     }
-    ranges.extend(segmenter.finish().map(|cut| cut.range));
-    Ok(ranges)
+    cuts.extend(segmenter.finish());
+    Ok(cuts)
 }
 
 fn internal(folder: &Path, error: DomainError) -> StoreError {

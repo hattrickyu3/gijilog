@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -18,6 +18,7 @@ import {
   type Alert,
 } from "./domain/minutesDisplay";
 import { DictionaryPage } from "./features/dictionary/DictionaryPage";
+import { useAudioImport } from "./features/library/useAudioImport";
 import { LibraryPage } from "./features/library/LibraryPage";
 import { LiveClock } from "./features/minutes/LiveClock";
 import { MinutesPage } from "./features/minutes/MinutesPage";
@@ -28,6 +29,7 @@ import { CloseDialog } from "./features/shell/CloseDialog";
 import { Menu } from "./features/shell/Menu";
 import { InlineError, Notices } from "./features/shell/Notices";
 import { BackButton, TitleBar } from "./features/shell/TitleBar";
+import { usePhoneBack } from "./features/shell/usePhoneBack";
 import type { Bootstrap } from "./generated/Bootstrap";
 import type { SessionSummary } from "./generated/SessionSummary";
 import { isTauriRuntime, minutes, onAppEvents } from "./infra/tauriBridge";
@@ -90,6 +92,19 @@ export function App() {
       changeBootstrap((shown) => ({ ...shown, textModel }));
       reload();
     },
+  });
+
+  /** 取り込みが済んだ時に、見ている物を横取りしてよいか。一覧で待っている時だけ */
+  const isWaitingInList = useRef(false);
+  isWaitingInList.current = page === "library" && recording === null;
+  const audioImport = useAudioImport({
+    // 前の失敗の知らせは、選び直した時に片づける
+    onStarted: () => setAlerts((shown) => shown.filter((alert) => alert.code !== "IMPORT_FAILED")),
+    onImported: (view) => isWaitingInList.current && open(view.id),
+    onFailed: (message) =>
+      setAlerts((shown) =>
+        addAlert(shown, { code: "IMPORT_FAILED", severity: "error", sessionId: null, message })
+      ),
   });
 
   function changeBootstrap(change: (bootstrap: Bootstrap) => Bootstrap) {
@@ -167,6 +182,8 @@ export function App() {
       .catch((reason) => setStartError(toAppError(reason).message));
     return events.stop;
   }, []);
+
+  usePhoneBack(page === "library", () => setPage("library"));
 
   const isShowingRecording = page === "minutes" && openId === recording?.id;
 
@@ -289,6 +306,7 @@ export function App() {
             bootstrap={bootstrap}
             recording={recording}
             recoveredIds={recoveredIds}
+            audioImport={audioImport}
             query={query}
             chosenId={chosenId}
             onChoose={setChosenId}
@@ -307,7 +325,13 @@ export function App() {
         )}
       </main>
 
-      {isClosing && <CloseDialog recording={recording} onCancel={() => setIsClosing(false)} />}
+      {isClosing && (
+        <CloseDialog
+          recording={recording}
+          isImporting={audioImport.running !== null}
+          onCancel={() => setIsClosing(false)}
+        />
+      )}
     </div>
   );
 }

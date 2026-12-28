@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「共有」で渡せるのは、書き出した議事録と音声の置き場の中だけ -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="minutes" path="議事録/" />
+</paths>

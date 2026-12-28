@@ -1,0 +1,7 @@
+<resources>
+    <!-- 画面の色は白だけなので、暗い設定の時も明るい見た目にする -->
+    <style name="Theme.gijilog" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

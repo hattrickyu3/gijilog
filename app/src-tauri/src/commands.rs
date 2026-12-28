@@ -18,28 +18,40 @@ use minutes_core::domain::view::{AppError, ErrorCode, ExportStatus, SessionSumma
 use minutes_core::engine::catalog::ModelVariant;
 use minutes_core::ports::{CoreEvent, EventSink, Severity};
 use minutes_core::recording::mic::MicInfo;
+#[cfg(windows)]
+use minutes_core::service::{AiLinkView, AiReadView};
 use minutes_core::service::{
-    AiLinkView, AiReadView, Bootstrap, DictionaryCandidate, DictionaryEntryInput,
-    DictionaryEntryView, DownloadProgress, LineSpan, MinutesService, ModelStatus, RecordingRequest,
-    SpeakerModelStatus, TextModelStatus,
+    Bootstrap, DictionaryCandidate, DictionaryEntryInput, DictionaryEntryView, DownloadProgress,
+    LineSpan, MinutesService, ModelStatus, RecordingRequest, SpeakerModelStatus, TextModelStatus,
 };
+use minutes_core::store::audio_file::AUDIO_EXTENSIONS;
 use minutes_core::store::save_root::SaveRootCheck;
-use minutes_core::store::settings::{AiPeerKind, Settings, SettingsPatch};
+#[cfg(windows)]
+use minutes_core::store::settings::AiPeerKind;
+use minutes_core::store::settings::{Settings, SettingsPatch};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
+#[cfg(windows)]
 use tauri_plugin_dialog::{DialogExt, FilePath};
 
+#[cfg(windows)]
 use crate::ai_link::AiDoor;
+#[cfg(target_os = "android")]
+use crate::phone::Phone;
 use crate::system;
+#[cfg(windows)]
+use crate::windows;
 
 /// アプリの中身
 pub struct Running {
     pub service: Arc<MinutesService>,
+    #[cfg(windows)]
     pub ai_door: AiDoor,
     /// 開いた時にうまくいかなかったこと。画面ができてから、1回だけ知らせる
     pub troubles: Mutex<Vec<AppError>>,
     /// 前の置き場のまま動いている間、前の版のアプリと同時に書かないために持つ
-    pub _old_app_stopped: Option<system::OldAppStopped>,
+    #[cfg(windows)]
+    pub _old_app_stopped: Option<windows::OldAppStopped>,
 }
 
 /// アプリの中身。データの置き場を開けなかった時は、その理由を持つ。
@@ -88,33 +100,38 @@ pub fn app_bootstrap(app: AppHandle, core: State<Core>) -> Answer<Bootstrap> {
 
 // ---- AI とつなぐ ----
 
+#[cfg(windows)]
 #[tauri::command(async)]
 pub fn ai_link_get(core: State<Core>) -> Answer<AiLinkView> {
     core.service()?.ai_link_view()
 }
 
 /// オンにすると、つないだ AI が議事録を読めるようになる。**説明を見せてから呼ぶ**
+#[cfg(windows)]
 #[tauri::command(async)]
 pub fn ai_link_turn(core: State<Core>, is_on: bool) -> Answer<()> {
     core.running()?.ai_door.turn(is_on)
 }
 
 /// つなぐ部品を作る。返すのは、AI の側に貼る文字。ファイルを渡す相手なら、そのフォルダを開いて null を返す
+#[cfg(windows)]
 #[tauri::command(async)]
 pub fn ai_connect(core: State<Core>, kind: AiPeerKind) -> Answer<Option<String>> {
     let made = core.running()?.ai_door.connect(kind)?;
     if made.paste.is_none() {
-        system::hand_over(&made.file).map_err(cannot_open)?;
+        windows::hand_over(&made.file).map_err(cannot_open)?;
     }
     Ok(made.paste)
 }
 
+#[cfg(windows)]
 #[tauri::command(async)]
 pub fn ai_disconnect(core: State<Core>, kind: AiPeerKind) -> Answer<()> {
     core.running()?.ai_door.disconnect(kind)
 }
 
 /// その議事録を AI が読んだ記録。新しい順
+#[cfg(windows)]
 #[tauri::command(async)]
 pub fn ai_reads(core: State<Core>, session_id: String) -> Answer<Vec<AiReadView>> {
     core.service()?.ai_reads_of(&session_id)
@@ -127,6 +144,7 @@ pub fn settings_update(core: State<Core>, patch: SettingsPatch) -> Answer<Settin
     core.service()?.update_settings(patch)
 }
 
+#[cfg(windows)]
 #[tauri::command(async)]
 pub fn save_root_pick(app: AppHandle, core: State<Core>) -> Answer<Option<SaveRootCheck>> {
     let service = core.service()?;
@@ -143,6 +161,7 @@ pub fn save_root_use_default(core: State<Core>) -> Answer<SaveRootCheck> {
     core.service()?.use_default_save_root()
 }
 
+#[cfg(windows)]
 #[tauri::command(async)]
 pub fn model_import(
     app: AppHandle,
@@ -188,8 +207,21 @@ pub fn mic_list(core: State<Core>) -> Answer<Vec<MicInfo>> {
     core.service()?.list_mics()
 }
 
+/// Windows では、マイクを開いた時に、使えるかどうかが分かる
+#[cfg(windows)]
+fn ask_mic(_: &AppHandle) -> Answer<()> {
+    Ok(())
+}
+
+/// Android では、開く前に許可をもらう。前に許していれば、何も出ない
+#[cfg(target_os = "android")]
+fn ask_mic(app: &AppHandle) -> Answer<()> {
+    app.state::<Phone>().ask_mic()
+}
+
 #[tauri::command(async)]
-pub fn mic_test_start(core: State<Core>, device_id: Option<String>) -> Answer<()> {
+pub fn mic_test_start(app: AppHandle, core: State<Core>, device_id: Option<String>) -> Answer<()> {
+    ask_mic(&app)?;
     core.service()?.start_mic_test(device_id.as_deref())
 }
 
@@ -200,8 +232,58 @@ pub fn mic_test_stop(core: State<Core>) -> Answer<()> {
 }
 
 #[tauri::command(async)]
-pub fn recording_start(core: State<Core>, request: RecordingRequest) -> Answer<SessionView> {
+pub fn recording_start(
+    app: AppHandle,
+    core: State<Core>,
+    request: RecordingRequest,
+) -> Answer<SessionView> {
+    ask_mic(&app)?;
     core.service()?.start_recording(&request)
+}
+
+/// 音声ファイルを選ぶ窓を開き、選ばれた1つを取り込む。取り消したか、取りやめたら null。
+/// `on_progress` には、進んだ割合（0〜100）が届く。音は PC の中だけで変え、通信しない
+#[tauri::command(async)]
+pub fn audio_import(
+    app: AppHandle,
+    core: State<Core>,
+    on_progress: Channel<u8>,
+) -> Answer<Option<SessionView>> {
+    let service = core.service()?;
+    let Some(file) = pick_audio(&app)? else {
+        return Ok(None);
+    };
+    let mut tell = |percent| {
+        // 画面が受け取れなくても、取り込みは続ける
+        let _ = on_progress.send(percent);
+    };
+    tell(0);
+    let imported = service.import_audio(&file, &mut tell);
+    // 選んだファイルを、いったん写した物。もう要らない
+    #[cfg(target_os = "android")]
+    let _ = std::fs::remove_file(&file);
+    imported
+}
+
+#[cfg(windows)]
+fn pick_audio(app: &AppHandle) -> Answer<Option<PathBuf>> {
+    in_front_of_window(app)
+        .set_title("取り込む音声ファイルを選ぶ")
+        .add_filter("音声ファイル（wav・mp3・m4a）", &AUDIO_EXTENSIONS)
+        .blocking_pick_file()
+        .map(local_path)
+        .transpose()
+}
+
+#[cfg(target_os = "android")]
+fn pick_audio(app: &AppHandle) -> Answer<Option<PathBuf>> {
+    app.state::<Phone>().pick_audio(&AUDIO_EXTENSIONS)
+}
+
+#[tauri::command(async)]
+pub fn audio_import_cancel(core: State<Core>) -> Answer<()> {
+    core.service()?.cancel_import();
+    Ok(())
 }
 
 #[tauri::command(async)]
@@ -291,7 +373,22 @@ pub fn session_rename(
 
 #[tauri::command(async)]
 pub fn session_delete(core: State<Core>, session_id: String) -> Answer<()> {
-    core.service()?.delete_session(&session_id)
+    let service = core.service()?;
+    // 書き出した物もアプリの中にあり、ほかでは消せない。記録と一緒に消す
+    #[cfg(target_os = "android")]
+    let saved = service.saved_folder(&session_id);
+    service.delete_session(&session_id)?;
+    #[cfg(target_os = "android")]
+    if let Ok(folder) = saved {
+        std::fs::remove_dir_all(&folder).map_err(|error| AppError {
+            code: ErrorCode::Internal,
+            message: format!(
+                "一覧からは消しましたが、書き出した音声と文字を消せませんでした（{error}）"
+            ),
+            retryable: false,
+        })?;
+    }
+    Ok(())
 }
 
 #[tauri::command(async)]
@@ -304,18 +401,38 @@ pub fn session_export(
 }
 
 /// 書き出したフォルダをエクスプローラーで開く。場所は記録から読み、画面からは受け取らない
+#[cfg(windows)]
 #[tauri::command(async)]
 pub fn session_open_folder(core: State<Core>, session_id: String) -> Answer<()> {
     let folder = core.service()?.saved_folder(&session_id)?;
-    system::open_in_explorer(&folder).map_err(cannot_open)
+    windows::open_in_explorer(&folder).map_err(cannot_open)
 }
 
+#[cfg(windows)]
 fn cannot_open(error: std::io::Error) -> AppError {
     AppError {
         code: ErrorCode::Internal,
         message: format!("フォルダを開けませんでした（{error}）"),
         retryable: true,
     }
+}
+
+/// 書き出した2ファイルを、利用者が選んだアプリへ渡す。選ぶ画面は Android が出す
+#[cfg(target_os = "android")]
+#[tauri::command(async)]
+pub fn session_share(phone: State<Phone>, core: State<Core>, session_id: String) -> Answer<()> {
+    phone.share(&core.service()?.saved_folder(&session_id)?)
+}
+
+/// 書き出した2ファイルの写しを、利用者が選んだ端末の中のフォルダに置く。取り消したら false
+#[cfg(target_os = "android")]
+#[tauri::command(async)]
+pub fn session_save_copy(
+    phone: State<Phone>,
+    core: State<Core>,
+    session_id: String,
+) -> Answer<bool> {
+    phone.save_copy(&core.service()?.saved_folder(&session_id)?)
 }
 
 /// 再生する音声の場所。画面には、この1ファイルを読むことだけを許す
@@ -629,6 +746,7 @@ pub fn session_relisten(core: State<Core>, session_id: String) -> Answer<Reliste
     core.service()?.relisten(&session_id)
 }
 
+#[cfg(windows)]
 fn in_front_of_window(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBuilder<tauri::Wry> {
     let dialog = app.dialog().file();
     match app.get_webview_window("main") {
@@ -637,6 +755,7 @@ fn in_front_of_window(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBuilder
     }
 }
 
+#[cfg(windows)]
 fn local_path(picked: FilePath) -> Answer<PathBuf> {
     picked.into_path().map_err(|_| AppError {
         code: ErrorCode::InvalidInput,

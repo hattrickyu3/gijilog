@@ -170,17 +170,31 @@ fn fetch(
     result
 }
 
-fn agent(reach: &Reach) -> Agent {
-    let tls = TlsConfig::builder()
+/// 暗号化の通信。Windows では、最初から入っている仕組みと証明書を使う
+#[cfg(windows)]
+fn tls() -> TlsConfig {
+    TlsConfig::builder()
         .provider(TlsProvider::NativeTls)
         .root_certs(RootCerts::PlatformVerifier)
-        .build();
+        .build()
+}
+
+/// Android には、Rust からそのまま使える仕組みが無い。部品の中の証明書の一覧で、相手を確かめる
+#[cfg(not(windows))]
+fn tls() -> TlsConfig {
+    TlsConfig::builder()
+        .provider(TlsProvider::Rustls)
+        .root_certs(RootCerts::WebPki)
+        .build()
+}
+
+fn agent(reach: &Reach) -> Agent {
     Agent::config_builder()
         .https_only(reach.https_only)
         .max_redirects(0) // 行き先を1つずつ確かめるため、自分でたどる
         .http_status_as_error(false)
         .user_agent(USER_AGENT)
-        .tls_config(tls)
+        .tls_config(tls())
         .timeout_connect(Some(CONNECT_LIMIT))
         .timeout_per_read(Some(SILENCE_LIMIT))
         .build()

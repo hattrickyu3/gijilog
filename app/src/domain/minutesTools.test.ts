@@ -66,6 +66,20 @@ describe("操作の置き場所", () => {
     expect(without({ highlighting: "again" })).toEqual([]);
   });
 
+  it("スマホでは、フォルダと AI の操作の代わりに、共有と端末への保存を出す", () => {
+    const pc = all(placeTools(ready));
+    const phone = all(placeTools({ ...ready, isPhone: true }));
+    expect(pc.filter((tool) => !phone.includes(tool))).toEqual(["export", "folder", "summary"]);
+    expect(phone.filter((tool) => !pc.includes(tool))).toEqual(["saveCopy", "share"]);
+    expect(all(placeTools({ ...live, isPhone: true }))).toEqual(all(placeTools(live)));
+    expect(all(placeTools({ ...ready, readOnly: true, isPhone: true }))).toEqual([
+      "copy",
+      "onlyHighlights",
+      "saveCopy",
+      "share",
+    ]);
+  });
+
   it("見るだけの議事録には、中身を変える操作を出さない", () => {
     expect(all(placeTools({ ...ready, readOnly: true }))).toEqual(["copy", "folder", "onlyHighlights"]);
     expect(all(placeTools({ ...live, readOnly: true }))).toEqual([]);

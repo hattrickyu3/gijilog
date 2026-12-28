@@ -4,6 +4,7 @@ import { FolderOpen, FolderPlus } from "lucide-react";
 import { formatBytes } from "../../domain/library";
 import { toAppError } from "../../domain/minutesDisplay";
 import type { SaveRootCheck } from "../../generated/SaveRootCheck";
+import { isPhone } from "../../infra/platform";
 import { minutes } from "../../infra/tauriBridge";
 import { InlineError } from "../shell/Notices";
 import { SettingRow } from "./SettingRow";
@@ -46,6 +47,25 @@ export function SaveRootStep({
     }
   }
 
+  const used = usedBytes !== null && (
+    <SettingRow title="使用量" about="アプリの中の記録と、書き出した音声と議事録の合計です。">
+      <b>{formatBytes(usedBytes)}</b>
+    </SettingRow>
+  );
+  if (isPhone && saveRoot) {
+    return (
+      <>
+        <SettingRow
+          title="保存先"
+          about="録音は、このアプリの中だけに保存します。ほかのアプリからは見えません。外へ取り出す時は、録音を開いて「共有」か「端末に保存」を選びます。アプリを消すと、中の録音も全部消えます。"
+        >
+          <b>アプリの中</b>
+        </SettingRow>
+        {used}
+      </>
+    );
+  }
+
   return (
     <>
       <SettingRow
@@ -78,24 +98,19 @@ export function SaveRootStep({
             おすすめの場所を使う
           </button>
         )}
-        <button
-          type="button"
-          className="btn"
-          disabled={isChoosing}
-          onClick={() => void choose(minutes.pickSaveRoot)}
-        >
-          <FolderOpen size={18} strokeWidth={1.9} aria-hidden />
-          {saveRoot ? "変更" : "フォルダを選ぶ"}
-        </button>
+        {!isPhone && (
+          <button
+            type="button"
+            className="btn"
+            disabled={isChoosing}
+            onClick={() => void choose(minutes.pickSaveRoot)}
+          >
+            <FolderOpen size={18} strokeWidth={1.9} aria-hidden />
+            {saveRoot ? "変更" : "フォルダを選ぶ"}
+          </button>
+        )}
       </SettingRow>
-      {usedBytes !== null && (
-        <SettingRow
-          title="使用量"
-          about="アプリの中の記録と、書き出した音声と議事録の合計です。"
-        >
-          <b>{formatBytes(usedBytes)}</b>
-        </SettingRow>
-      )}
+      {used}
     </>
   );
 }

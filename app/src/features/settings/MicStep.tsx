@@ -4,6 +4,7 @@ import { AudioLines, RefreshCw, Square } from "lucide-react";
 import { toAppError } from "../../domain/minutesDisplay";
 import type { MicInfo } from "../../generated/MicInfo";
 import type { Settings } from "../../generated/Settings";
+import { isPhone } from "../../infra/platform";
 import { minutes, onAppEvents } from "../../infra/tauriBridge";
 import { LevelBars } from "../minutes/LevelBars";
 import { useRecordingLevel } from "../minutes/useRecordingLevel";
@@ -19,7 +20,7 @@ export function MicStep({
 }: {
   /** null は読み込み中 */
   readonly mics: readonly MicInfo[] | null;
-  /** null は Windows の既定 */
+  /** null は機械の既定 */
   readonly chosenId: string | null;
   readonly isLocked: boolean;
   readonly onRefresh: () => void;
@@ -77,49 +78,52 @@ export function MicStep({
 
   return (
     <>
-      <SettingRow
-        title="使うマイク"
-        about={
-          mics?.length === 0
-            ? "マイクが見つかりません。つないでから、右のボタンで探し直してください。"
-            : "録音を始めた時に使うマイクです。録音中は、録音の画面でその場で替えられます。"
-        }
-        below={error && <InlineError message={error} />}
-      >
-        <select
-          className="select"
-          aria-label="使うマイク"
-          value={chosenId ?? ""}
-          disabled={isLocked || mics === null}
-          onChange={(e) => void choose(e.target.value)}
+      {/* スマホのマイクは1つで、選ぶ物が無い */}
+      {!isPhone && (
+        <SettingRow
+          title="使うマイク"
+          about={
+            mics?.length === 0
+              ? "マイクが見つかりません。つないでから、右のボタンで探し直してください。"
+              : "録音を始めた時に使うマイクです。録音中は、録音の画面でその場で替えられます。"
+          }
         >
-          <option value="">
-            {mics === null
-              ? "調べています…"
-              : standard
-                ? `Windows の既定（${standard.name}）`
-                : "Windows の既定（マイクがありません）"}
-          </option>
-          {isMissing && <option value={chosenId}>前に選んだマイク（つながっていません）</option>}
-          {mics?.map((mic) => (
-            <option key={mic.id} value={mic.id}>
-              {mic.name}
+          <select
+            className="select"
+            aria-label="使うマイク"
+            value={chosenId ?? ""}
+            disabled={isLocked || mics === null}
+            onChange={(e) => void choose(e.target.value)}
+          >
+            <option value="">
+              {mics === null
+                ? "調べています…"
+                : standard
+                  ? `Windows の既定（${standard.name}）`
+                  : "Windows の既定（マイクがありません）"}
             </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className="btn btn-square"
-          aria-label="マイクを探し直す"
-          title="マイクを探し直す"
-          onClick={onRefresh}
-        >
-          <RefreshCw size={18} strokeWidth={1.9} aria-hidden />
-        </button>
-      </SettingRow>
+            {isMissing && <option value={chosenId}>前に選んだマイク（つながっていません）</option>}
+            {mics?.map((mic) => (
+              <option key={mic.id} value={mic.id}>
+                {mic.name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn btn-square"
+            aria-label="マイクを探し直す"
+            title="マイクを探し直す"
+            onClick={onRefresh}
+          >
+            <RefreshCw size={18} strokeWidth={1.9} aria-hidden />
+          </button>
+        </SettingRow>
+      )}
       <SettingRow
         title="入力の大きさ"
         about="「試す」を押して話し、棒が動けば声が届いています。録音はしません。"
+        below={error && <InlineError message={error} />}
       >
         {isTesting && <LevelBars level={level} label="マイク試験の音量" />}
         <button

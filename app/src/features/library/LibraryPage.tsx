@@ -2,24 +2,28 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight, FileText, History, LoaderCircle, Lock, Search, X } from "lucide-react";
 
 import { groupByWeek, localNow, momentOf } from "../../domain/calendar";
-import { formatBytes, listState, searchSessions, updateList } from "../../domain/library";
+import { canImport, formatBytes, listState, searchSessions, updateList } from "../../domain/library";
 import { formatClock, toAppError } from "../../domain/minutesDisplay";
 import type { Bootstrap } from "../../generated/Bootstrap";
 import type { SessionSummary } from "../../generated/SessionSummary";
 import type { SessionView } from "../../generated/SessionView";
+import { isPhone, THIS_DEVICE } from "../../infra/platform";
 import { minutes, onAppEvents } from "../../infra/tauriBridge";
 import { LiveClock } from "../minutes/LiveClock";
 import { InlineError } from "../shell/Notices";
+import { AudioImportControl } from "./AudioImportControl";
 import { DeleteDialog } from "./DeleteDialog";
 import { Preview } from "./Preview";
 import { RenameDialog } from "./RenameDialog";
 import { StartButton } from "./StartButton";
+import type { AudioImport } from "./useAudioImport";
 
 /** S2 録音の一覧。録音を始め、過去の録音を探して開く */
 export function LibraryPage({
   bootstrap,
   recording,
   recoveredIds,
+  audioImport,
   query,
   chosenId,
   onChoose,
@@ -34,6 +38,7 @@ export function LibraryPage({
   readonly recording: SessionSummary | null;
   /** この起動で復旧した議事録 */
   readonly recoveredIds: readonly string[];
+  readonly audioImport: AudioImport;
   /** 上の帯で探している言葉 */
   readonly query: string;
   /** 選んでいる録音。一覧へ戻ってきた時も、同じものを選んでおく */
@@ -125,6 +130,9 @@ export function LibraryPage({
             onSettings={onSettings}
           />
         )}
+        {(audioImport.running || !recording) && (
+          <AudioImportControl audioImport={audioImport} isReady={canImport(bootstrap)} />
+        )}
         <h1>
           録音{list && <span>{found.length}件</span>}
         </h1>
@@ -168,7 +176,7 @@ export function LibraryPage({
               <FileText size={26} strokeWidth={1.8} aria-hidden />
               まだ録音がありません。
               <br />
-              録音を始めると、ここに並びます。
+              録音を始めるか、音声ファイルを取り込むと、ここに並びます。
             </p>
           )}
           {list && list.length > 0 && found.length === 0 && (
@@ -188,7 +196,8 @@ export function LibraryPage({
                     key={summary.id}
                     summary={summary}
                     isChosen={summary === chosen}
-                    onChoose={() => onChoose(summary.id)}
+                    // スマホには右の欄が無いので、1回押せば開く
+                    onChoose={() => (isPhone ? onOpen : onChoose)(summary.id)}
                     onOpen={() => onOpen(summary.id)}
                   />
                 ))}
@@ -197,7 +206,7 @@ export function LibraryPage({
           </div>
         </div>
         <aside className="pv" aria-label="選んだ録音の内容">
-          {chosen && (
+          {chosen && !isPhone && (
             <Preview
               key={chosen.id}
               summary={chosen}
@@ -212,7 +221,7 @@ export function LibraryPage({
       <footer className="stat">
         <span>
           <Lock size={15} strokeWidth={1.9} aria-hidden />
-          録音と文字起こしは、このPCの中だけで行います
+          録音と文字起こしは、{THIS_DEVICE}の中だけで行います
         </span>
         {usedBytes !== null && (
           <span title="アプリの中の記録と、書き出した音声と議事録の合計です">

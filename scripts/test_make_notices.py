@@ -2,7 +2,7 @@
 
 import unittest
 
-from make_notices import FULL_TEXT_CHARS, Component, MissingLicense, render
+from make_notices import FULL_TEXT_CHARS, PHONE_CLASSPATH, Component, MissingLicense, java_components, render
 
 LONG = "。" * FULL_TEXT_CHARS
 
@@ -42,6 +42,17 @@ class RenderTest(unittest.TestCase):
     def test_empty_list_is_refused(self):
         with self.assertRaises(ValueError):
             render("", [])
+
+
+class JavaTest(unittest.TestCase):
+    def test_only_what_goes_into_the_apk_is_listed(self):
+        used, other = f"a,{PHONE_CLASSPATH}", "testOnly"
+        lock = f"# 案内\nandroidx.core:core:1.13.1={used}\nandroidx.test:runner:1.0={other}\nempty={used}\n"
+        self.assertEqual([(c.name, c.version) for c in java_components(lock)], [("androidx.core:core", "1.13.1")])
+
+    def test_unknown_source_is_refused(self):
+        with self.assertRaises(MissingLicense):
+            java_components(f"com.example:thing:1.0={PHONE_CLASSPATH}\n")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 [package]
 name = "gijilog"
-version = "0.9.0"
+version = "0.10.0"
 description = "ぎじログ Tauri v2 デスクトップ殻"
 edition = "2021"
 license = "MIT"
@@ -9,8 +9,8 @@ license = "MIT"
 
 [lib]
 name = "gijilog_lib"
-# デスクトップ専用構成のため rlib のみ（cdylib は MinGW ld のエクスポート上限 65,535 を超える）
-crate-type = ["rlib"]
+# cdylib は、Android が読み込む形。Windows の exe は rlib の方だけを使う
+crate-type = ["rlib", "cdylib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -22,7 +22,6 @@ minutes-capture = { path = "../../crates/minutes-capture" }
 minutes-contract = { path = "../../crates/minutes-contract" }
 minutes-core = { path = "../../crates/minutes-core" }
 minutes-fetch = { path = "../../crates/minutes-fetch" }
-minutes-link = { path = "../../crates/minutes-link" }
 minutes-speaker = { path = "../../crates/minutes-speaker" }
 minutes-text-encoder = { path = "../../crates/minutes-text-encoder" }
 rayon = "1.10"
@@ -30,9 +29,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # protocol-asset：保存した音声を、画面で再生するため
 tauri = { version = "2", features = ["protocol-asset"] }
+ulid = "3"
+
+[target.'cfg(windows)'.dependencies]
+minutes-link = { path = "../../crates/minutes-link" }
 tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
-ulid = "3"
 # .mcpb を開くアプリが決まっているかと、前の識別名のアプリが動いているかを聞く所だけに使う
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
@@ -40,6 +42,9 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Threading",
     "Win32_UI_Shell",
 ] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+libc = "0.2"
 
 # 開発ビルドでも、認識（haas-core）などの部品だけは最適化する（設計書 4.1）
 [profile.dev.package."*"]

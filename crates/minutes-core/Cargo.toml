@@ -21,6 +21,17 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
 similar = "3.3"
+# 音声ファイルの取り込み（wav・mp3・m4a）。端末の中だけで読み解く。使う形式だけを選ぶ
+symphonia = { version = "0.6.1", default-features = false, features = [
+    "aac",
+    "adpcm",
+    "alac",
+    "isomp4",
+    "mp3",
+    "opt-simd",
+    "pcm",
+    "wav",
+] }
 thiserror = "2"
 ts-rs = { version = "12", optional = true }
 
@@ -32,6 +43,10 @@ windows-sys = { version = "0.61", features = [
     "Win32_Storage_FileSystem",
     "Win32_System_Threading",
 ] }
+
+[target.'cfg(unix)'.dependencies]
+# Android で、保存先の空きを調べる所と、裏の仕事の優先度を下げる所だけに使う
+libc = "0.2"
 
 [dev-dependencies]
 # 試験用の入口（examples/）だけで使う。ID と時計は本体に入れない（設計書 4.2）

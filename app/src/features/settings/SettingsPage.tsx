@@ -19,6 +19,7 @@ import { toAppError } from "../../domain/minutesDisplay";
 import type { Bootstrap } from "../../generated/Bootstrap";
 import type { DictionaryEntryView } from "../../generated/DictionaryEntryView";
 import type { SettingsPatch } from "../../generated/SettingsPatch";
+import { isPhone } from "../../infra/platform";
 import { appVersion, minutes } from "../../infra/tauriBridge";
 import { APP_NAME } from "../shell/appName";
 import { InlineError } from "../shell/Notices";
@@ -164,12 +165,17 @@ export function SettingsPage({
         />
       ),
     },
-    {
-      id: AI_CHAPTER,
-      name: "AI とつなぐ",
-      Icon: Bot,
-      content: <AiLinkStep onTurned={(aiLink) => keepSettings({ ...settings, aiLink })} />,
-    },
+    // Android 版には入れていない（PRIVACY.md）
+    ...(isPhone
+      ? []
+      : [
+          {
+            id: AI_CHAPTER,
+            name: "AI とつなぐ",
+            Icon: Bot,
+            content: <AiLinkStep onTurned={(aiLink) => keepSettings({ ...settings, aiLink })} />,
+          },
+        ]),
     {
       id: "saving",
       name: "保存",

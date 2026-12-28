@@ -261,7 +261,9 @@ pub fn free_bytes(folder: &Path) -> Result<u64, StoreError> {
     Ok(free)
 }
 
-// 最初に対応するのは Windows だけ（U-6）
+// ---- Android への問い合わせ ----
+
+// 保存先はアプリの中だけなので、同期サービスのフォルダになることは無い
 #[cfg(not(windows))]
 fn windows_sync_provider(_: &Path) -> Option<String> {
     None
@@ -270,9 +272,24 @@ fn windows_sync_provider(_: &Path) -> Option<String> {
 fn google_drive_volume(_: &Path) -> Option<String> {
     None
 }
-#[cfg(not(windows))]
-pub fn free_bytes(_: &Path) -> Result<u64, StoreError> {
-    Ok(u64::MAX)
+/// そのフォルダのある所の空き（バイト）。システムだけが使える分は数えない
+#[cfg(unix)]
+pub fn free_bytes(folder: &Path) -> Result<u64, StoreError> {
+    use std::os::unix::ffi::OsStrExt;
+    let path = std::ffi::CString::new(folder.as_os_str().as_bytes())
+        .map_err(std::io::Error::from)
+        .at("空き容量の確認", folder)?;
+    let mut found = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+    // 安全：path は0で終わる文字列、found は求める種類と同じ型。成功した時だけ中身を読む
+    let found = unsafe {
+        if libc::statvfs(path.as_ptr(), found.as_mut_ptr()) != 0 {
+            return Err(std::io::Error::last_os_error()).at("空き容量の確認", folder);
+        }
+        found.assume_init()
+    };
+    // 型の大きさは、端末の種類で違う
+    #[allow(clippy::unnecessary_cast)]
+    Ok((found.f_bavail as u64).saturating_mul(found.f_frsize as u64))
 }
 
 #[cfg(test)]

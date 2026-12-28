@@ -6,6 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::highlights::wants_text_worker;
+use super::import::{with_suffix, IMPORTING_SUFFIX};
 use super::{
     locked, model_error, recognition_threads, store_error, tell_settings, usable_save_root,
     MinutesService, OpenSession, Running,
@@ -51,7 +52,7 @@ impl MinutesService {
     /// やり残しのある議事録の続きを始め、復旧した議事録の ID を返す。
     /// 1件が直せなくても、知らせてほかを続ける
     fn recover(&self) -> Vec<String> {
-        self.remove_half_deleted();
+        self.remove_half_done();
         let mut recovered = Vec::new();
         let folders = session_folders(&self.sessions_folder()).unwrap_or_else(|error| {
             self.warn(SESSION_UNREADABLE_CODE, error.to_string(), None);
@@ -108,15 +109,18 @@ impl MinutesService {
         }
     }
 
-    fn remove_half_deleted(&self) {
+    /// 前の起動で、消している途中か、取り込んでいる途中だったフォルダを消す。
+    /// どちらも一覧に出ない物で、取り込みの元のファイルは別の所にそのままある
+    fn remove_half_done(&self) {
         let Ok(entries) = fs::read_dir(self.sessions_folder()) else {
             return;
         };
         for path in entries.flatten().map(|entry| entry.path()) {
             let name = path.file_name().unwrap_or_default().to_string_lossy();
-            let is_ours = name
-                .strip_suffix(DELETING_SUFFIX)
-                .is_some_and(|id| SessionId::new(id).is_ok());
+            let is_ours = [DELETING_SUFFIX, IMPORTING_SUFFIX]
+                .iter()
+                .filter_map(|suffix| name.strip_suffix(suffix))
+                .any(|id| SessionId::new(id).is_ok());
             if is_ours {
                 let _ = fs::remove_dir_all(&path);
             }
@@ -158,7 +162,7 @@ impl MinutesService {
         self.open_writer(&mut running, loaded.doc)
     }
 
-    fn open_writer(
+    pub(super) fn open_writer(
         &self,
         running: &mut Running,
         doc: SessionDoc,
@@ -555,8 +559,7 @@ impl MinutesService {
         if let Some(session) = running.sessions.remove(session_id) {
             session.running.shutdown();
         }
-        let mut doomed = folder.clone().into_os_string();
-        doomed.push(DELETING_SUFFIX);
+        let doomed = with_suffix(&folder, DELETING_SUFFIX);
         fs::rename(&folder, &doomed).map_err(|e| AppError {
             code: ErrorCode::StoreWriteFailed,
             message: format!("消せませんでした。少し待って、もう一度試してください（{e}）"),

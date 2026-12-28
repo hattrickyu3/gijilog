@@ -21,6 +21,11 @@ use crate::store::StoreError;
 
 /// 無信号の知らせの印（設計書 6.2）
 pub const MIC_SILENT_CODE: &str = "MIC_SILENT";
+/// 無信号の時に伝える、確かめる所
+#[cfg(not(target_os = "android"))]
+const NO_SOUND: &str = "マイクの音がまったく届いていません。マイクの消音ボタンと、Windows の「設定」→「プライバシーとセキュリティ」→「マイク」を確かめてください";
+#[cfg(target_os = "android")]
+const NO_SOUND: &str = "マイクの音がまったく届いていません。通話中でないかと、画面の上から引き出すパネルの「マイクへのアクセス」が切れていないかを確かめてください";
 /// マイクが消えた時・戻った時の知らせの印
 pub const MIC_LOST_CODE: &str = "MIC_LOST";
 pub const MIC_BACK_CODE: &str = "MIC_BACK";
@@ -334,7 +339,7 @@ impl Recorder {
                     if was_silent {
                         self.events.emit(CoreEvent::Alert {
                             code: MIC_SILENT_CODE.into(),
-                            message: "マイクの音がまったく届いていません。マイクの消音ボタンと、Windows の「設定」→「プライバシーとセキュリティ」→「マイク」を確かめてください".into(),
+                            message: NO_SOUND.into(),
                             severity: Severity::Warning,
                             session_id: Some(self.session_id.clone()),
                         });

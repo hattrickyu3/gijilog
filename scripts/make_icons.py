@@ -9,7 +9,9 @@
 約束：
   - どのサイズも、元画像を縮めただけの物。サイズごとに別の絵を使わない
   - 元画像が1024×1024でなければ、何も書かずに止まる
-  - 書き込むのは icons/icon-*.png（元画像を除く）・icons/icon.ico・画面左上の app-icon.png だけ
+  - Android の絵は、丸や角丸に切り抜かれても欠けない大きさで、同じ元画像を真ん中に置いた物
+  - 書き込むのは icons/icon-*.png（元画像を除く）・icons/icon.ico・画面左上の app-icon.png・
+    Android の ic_launcher_foreground.png だけ
 """
 
 from __future__ import annotations
@@ -29,12 +31,28 @@ SOURCE_SIZE = 1024
 PNG_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
 ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
 TITLE_BAR_SIZE = 64
+PHONE = ROOT / "app" / "src-tauri" / "gen" / "android" / "app" / "src" / "main" / "res"
+PHONE_ICON = PHONE / "mipmap-xxxhdpi" / "ic_launcher_foreground.png"
+# Android の決まりは 108dp 四方。xxxhdpi では1dpが4画素
+PHONE_SIZE = 108 * 4
+# 必ず見えるのは真ん中の直径66dpの丸だけ。棒の角まで、その中に収まる割合
+PHONE_ART = 0.56
 
 
 def shrink(source: Image.Image, size: int) -> bytes:
     """元画像を size×size に縮めた PNG。"""
     out = io.BytesIO()
     source.resize((size, size), Image.Resampling.LANCZOS).save(out, "PNG", optimize=True)
+    return out.getvalue()
+
+
+def center(source: Image.Image, size: int, share: float) -> bytes:
+    """元画像を share の割合に縮めて、透明な size×size の真ん中に置いた PNG。"""
+    art = round(size * share)
+    canvas = Image.new("RGBA", (size, size))
+    canvas.paste(source.resize((art, art), Image.Resampling.LANCZOS), ((size - art) // 2,) * 2)
+    out = io.BytesIO()
+    canvas.save(out, "PNG", optimize=True)
     return out.getvalue()
 
 
@@ -58,6 +76,7 @@ def render_all() -> dict[pathlib.Path, bytes]:
     files = {ICONS / f"icon-{size}.png": png for size, png in pngs.items()}
     files[ICONS / "icon.ico"] = pack_ico({size: pngs[size] for size in ICO_SIZES})
     files[TITLE_BAR] = pngs[TITLE_BAR_SIZE]
+    files[PHONE_ICON] = center(source, PHONE_SIZE, PHONE_ART)
     return files
 
 

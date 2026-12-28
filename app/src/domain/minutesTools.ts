@@ -17,6 +17,8 @@ export type MinutesTool =
   | "highlights"
   | "export"
   | "folder"
+  | "share"
+  | "saveCopy"
   | "delete";
 
 export interface ToolPlaces {
@@ -34,7 +36,7 @@ const MENU: readonly (readonly MinutesTool[])[] = [
   ["section", "pause"],
   ["rename", "summary", "correction", "candidates"],
   ["reapply", "relisten", "separate", "highlights"],
-  ["export", "folder"],
+  ["share", "saveCopy", "export", "folder"],
   ["delete"],
 ];
 
@@ -45,6 +47,7 @@ const MENU: readonly (readonly MinutesTool[])[] = [
  *   - 今できる操作は、表かメニューのどちらか1か所に、必ず出る
  *   - 見るだけの議事録には、中身を変えない操作しか出さない
  *   - メニューに、空のまとまりは無い
+ *   - スマホでは、フォルダと AI の操作の代わりに、共有と端末への保存を出す
  */
 export function placeTools(session: {
   readonly readOnly: boolean;
@@ -56,8 +59,9 @@ export function placeTools(session: {
   readonly canRelisten: boolean;
   readonly speakerTool: "none" | "separate" | "working";
   readonly highlighting: HighlightTool;
+  readonly isPhone?: boolean;
 }): ToolPlaces {
-  const { isLive, isReady, readOnly } = session;
+  const { isLive, isReady, readOnly, isPhone = false } = session;
   const canChange = !readOnly;
   const usable: Record<MinutesTool, boolean> = {
     stop: canChange && isLive,
@@ -66,15 +70,17 @@ export function placeTools(session: {
     section: canChange && isLive,
     pause: canChange && session.isRecording,
     rename: canChange,
-    summary: canChange && isReady && session.hasText,
+    summary: canChange && isReady && session.hasText && !isPhone,
     correction: canChange,
     candidates: canChange,
     reapply: canChange && !isLive,
     relisten: canChange && session.canRelisten,
     separate: canChange && session.speakerTool === "separate",
     highlights: canChange && (session.highlighting === "pick" || session.highlighting === "again"),
-    export: canChange && isReady,
-    folder: isReady,
+    export: canChange && isReady && !isPhone,
+    folder: isReady && !isPhone,
+    share: isReady && isPhone,
+    saveCopy: isReady && isPhone,
     delete: canChange && isReady,
   };
   return {
